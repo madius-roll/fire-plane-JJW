@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>준비물 확인 — 소방계획서 도우미</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body{min-height:100vh;display:flex;flex-direction:column;background:var(--bg)}
+    .wiz-header{background:var(--surface);border-bottom:1px solid var(--border);padding:16px 24px}
+    .wiz-header-inner{max-width:720px;margin:0 auto;display:flex;align-items:center;gap:20px}
+    .wiz-logo{display:flex;align-items:center;gap:8px;font-weight:700;font-size:.88rem;color:var(--text);text-decoration:none;flex-shrink:0}
+    .wiz-logo-badge{width:28px;height:28px;background:var(--primary);border-radius:7px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:.9rem}
+    .wiz-steps{display:flex;align-items:center;flex:1;justify-content:center}
+    .ws{display:flex;align-items:center;gap:7px;font-size:.75rem;font-weight:600;color:var(--sub)}
+    .ws.active{color:var(--primary)}.ws.done{color:var(--sub)}
+    .ws-num{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:700;border:1.5px solid var(--border);background:var(--bg);color:var(--sub);flex-shrink:0}
+    .ws.active .ws-num{background:var(--primary);border-color:var(--primary);color:#fff}
+    .ws.done .ws-num{background:var(--bg);border-color:var(--border)}
+    .ws-line{width:24px;height:1px;background:var(--border);margin:0 2px}
+    @media(max-width:600px){.ws-label{display:none}.ws-line{width:12px}}
+
+    .wiz-body{flex:1;padding:40px 24px 60px}
+    .wiz-inner{max-width:720px;margin:0 auto}
+    .step-label{font-size:.7rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--primary);margin-bottom:8px}
+    .step-title{font-size:1.3rem;font-weight:700;color:var(--text);margin-bottom:6px}
+    .step-desc{font-size:.88rem;color:var(--sub);margin-bottom:28px}
+    .type-pill{display:inline-flex;align-items:center;gap:6px;background:rgba(49,130,246,.08);border:1px solid rgba(49,130,246,.2);border-radius:20px;padding:4px 12px;font-size:.78rem;font-weight:600;color:var(--primary);margin-bottom:28px}
+
+    .progress-bar{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px 20px;display:flex;align-items:center;gap:16px;margin-bottom:24px}
+    .progress-track{flex:1;height:6px;background:var(--bg);border-radius:3px;overflow:hidden}
+    .progress-fill{height:100%;background:var(--primary);border-radius:3px;transition:width .3s}
+    .progress-text{font-size:.78rem;font-weight:700;color:var(--text);white-space:nowrap}
+    .progress-sub{font-size:.72rem;color:var(--sub)}
+
+    .cl-section{margin-bottom:24px}
+    .cl-section-title{font-size:.82rem;font-weight:700;color:var(--text);margin-bottom:12px;display:flex;align-items:center;gap:8px}
+    .cl-section-title::after{content:'';flex:1;height:1px;background:var(--border)}
+    .cl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:8px}
+    .cl-item{background:var(--surface);border:1.5px solid var(--border);border-radius:12px;padding:14px 16px;display:flex;gap:12px;align-items:flex-start;cursor:pointer;transition:border-color .15s;user-select:none}
+    .cl-item:hover{border-color:var(--primary)}
+    .cl-item.checked{border-color:var(--primary);background:rgba(49,130,246,.03)}
+    .cl-item.diff{border-color:rgba(255,150,30,.25);background:rgba(255,150,30,.03)}
+    .cl-item.diff.checked{border-color:var(--primary);background:rgba(49,130,246,.03)}
+    .cl-check{width:22px;height:22px;border-radius:6px;border:1.5px solid var(--border);flex-shrink:0;margin-top:1px;display:flex;align-items:center;justify-content:center;transition:background .15s,border-color .15s}
+    .cl-item.checked .cl-check{background:var(--primary);border-color:var(--primary);color:#fff}
+    .cl-check-icon{display:none}
+    .cl-item.checked .cl-check-icon{display:block}
+    .cl-text{font-size:.85rem;font-weight:600;color:var(--text)}
+    .cl-sub{font-size:.74rem;color:var(--sub);margin-top:3px;line-height:1.4}
+    .cl-badge{display:inline-flex;font-size:.65rem;font-weight:700;padding:1px 7px;border-radius:20px;background:rgba(255,150,30,.1);border:1px solid rgba(255,150,30,.25);color:#b06010;margin-top:4px;width:fit-content}
+    @media(prefers-color-scheme:dark){.cl-badge{color:#f09030}}
+
+    .warn-box{background:rgba(255,150,30,.06);border:1px solid rgba(255,150,30,.2);border-radius:10px;padding:13px 16px;font-size:.8rem;color:var(--sub);display:flex;gap:9px;margin-bottom:24px}
+    .warn-box svg{flex-shrink:0;color:#d08020;margin-top:1px}
+
+    .btn-bar{display:flex;gap:12px;justify-content:space-between;margin-top:32px}
+    .btn-back{display:inline-flex;align-items:center;gap:6px;padding:12px 20px;border:1.5px solid var(--border);border-radius:10px;font-family:inherit;font-size:.9rem;font-weight:600;color:var(--sub);background:transparent;cursor:pointer;transition:border-color .15s,color .15s}
+    .btn-back:hover{border-color:var(--sub);color:var(--text)}
+    .btn-next{display:inline-flex;align-items:center;gap:8px;padding:13px 28px;background:var(--primary);color:#fff;border:none;border-radius:10px;font-family:inherit;font-size:.92rem;font-weight:700;cursor:pointer;transition:background .15s}
+    .btn-next:hover{background:var(--primary-dark)}
+    .btn-skip{display:inline-flex;align-items:center;gap:6px;padding:13px 20px;border:1.5px solid var(--border);border-radius:10px;font-family:inherit;font-size:.88rem;font-weight:600;color:var(--sub);background:transparent;cursor:pointer}
+    .btn-skip:hover{border-color:var(--sub);color:var(--text)}
+  </style>
+</head>
+<body>
+
+<header class="wiz-header">
+  <div class="wiz-header-inner">
+    <a href="index.html" class="wiz-logo">
+      <div class="wiz-logo-badge">🔥</div>
+      소방계획서 도우미
+    </a>
+    <nav class="wiz-steps">
+      <div class="ws done"><div class="ws-num">✓</div><span class="ws-label">용도 선택</span></div>
+      <div class="ws-line"></div>
+      <div class="ws done"><div class="ws-num">✓</div><span class="ws-label">주소 입력</span></div>
+      <div class="ws-line"></div>
+      <div class="ws active"><div class="ws-num">3</div><span class="ws-label">준비물 확인</span></div>
+      <div class="ws-line"></div>
+      <div class="ws"><div class="ws-num">4</div><span class="ws-label">기본정보 입력</span></div>
+      <div class="ws-line"></div>
+      <div class="ws"><div class="ws-num">5</div><span class="ws-label">계획서 완성</span></div>
+    </nav>
+  </div>
+</header>
+
+<div class="wiz-body">
+  <div class="wiz-inner">
+    <div class="step-label">Step 3</div>
+    <div class="step-title">작성 전 준비물을 먼저 확인하세요</div>
+    <div class="step-desc">아래 서류와 정보를 미리 준비하면 훨씬 빠르게 작성할 수 있습니다. 모두 확인하지 않아도 다음 단계로 진행할 수 있습니다.</div>
+    <div class="type-pill" id="typePill">🏢 업무·관리시설</div>
+
+    <div class="warn-box">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      주황색 항목은 이 용도에서 <strong>추가로 필요한 서류</strong>입니다. 일반 건축물대장 외에 별도로 준비가 필요합니다.
+    </div>
+
+    <!-- 진행 표시 -->
+    <div class="progress-bar">
+      <div>
+        <div class="progress-text" id="progressText">0 / 0 확인 완료</div>
+        <div class="progress-sub">모두 확인하지 않아도 진행 가능합니다</div>
+      </div>
+      <div class="progress-track" style="flex:1">
+        <div class="progress-fill" id="progressFill" style="width:0%"></div>
+      </div>
+    </div>
+
+    <!-- 준비물 목록 (JS로 렌더링) -->
+    <div id="checklistRoot"></div>
+
+    <div class="btn-bar">
+      <button class="btn-back" onclick="location.href='step-address.html'">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        이전
+      </button>
+      <div style="display:flex;gap:10px">
+        <button class="btn-skip" onclick="goNext()">준비물 건너뛰기</button>
+        <button class="btn-next" onclick="goNext()">
+          준비 완료 — 작성 시작
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const CHECKLISTS = {
+  common: [
+    { id:'c1', text:'건축물대장', sub:'연면적·층수·구조·사용승인일 확인 (정부24에서 발급)' },
+    { id:'c2', text:'소방안전관리자 자격증', sub:'선임일자, 자격등급, 대리자 지정 여부 확인' },
+    { id:'c3', text:'소방시설 설치 목록', sub:'어떤 소방시설이 설치되어 있는지 현황 (최근 점검표 참고)' },
+    { id:'c4', text:'전기 수전용량 (kW)', sub:'변압기 용량, 비상발전기 여부 및 용량 포함' },
+    { id:'c5', text:'가스 사용 현황', sub:'가스 종류(도시가스/LPG), 사용위치, 차단기 위치' },
+    { id:'c6', text:'상시 근무·거주 인원', sub:'평일/휴일, 주간/야간 구분한 인원 수' },
+    { id:'c7', text:'화재보험 가입 정보', sub:'보험사명, 가입기간, 보상한도' },
+    { id:'c8', text:'자위소방대 편성 인원 목록', sub:'팀별 담당자 성명, 사무실·개인 연락처' },
+  ],
+  business: [
+    { id:'b1', text:'입주사(임차인) 목록', sub:'업체명, 업종, 관리구역(층·호), 대표자 연락처', diff:true },
+    { id:'b2', text:'권원분리 여부 확인', sub:'여러 소유자·임차인이 있으면 협의회 구성 필요 여부 확인', diff:true },
+    { id:'b3', text:'주차장 현황', sub:'옥내/옥외, 자주식/기계식, 전기차충전소 여부', diff:true },
+  ],
+  commercial: [
+    { id:'co1', text:'층별 업종·입주사 목록', sub:'업체명, 업종, 영업시간, 최대수용인원', diff:true },
+    { id:'co2', text:'다중이용업소 목록', sub:'노래방·식당·PC방 등 해당 업소 목록 및 안전시설 현황', diff:true },
+    { id:'co3', text:'위험물 취급 현황', sub:'유별·품명·최대보유량·저장위치 (해당시)', diff:true },
+  ],
+  residential: [
+    { id:'r1', text:'동별 세대수 및 거주인원', sub:'공동주택: 동별 세대수, 총 상시 거주인원', diff:true },
+    { id:'r2', text:'층별 객실 현황 (숙박시설)', sub:'층별 객실수, 최대수용인원 (숙박시설 해당시)', diff:true },
+    { id:'r3', text:'피난약자 현황', sub:'노인·장애인·영유아 등 거주자 목록 및 피난보조자 연락처', diff:true },
+  ],
+};
+
+const typeId = sessionStorage.getItem('buildingType') || 'business';
+const typeName = sessionStorage.getItem('buildingTypeName') || '업무·관리시설';
+const typeIcon = sessionStorage.getItem('buildingTypeIcon') || '🏢';
+document.getElementById('typePill').textContent = typeIcon + ' ' + typeName;
+
+const extraKey = { business:'business', commercial:'commercial', residential:'residential' }[typeId] || 'business';
+const items = [...CHECKLISTS.common, ...(CHECKLISTS[extraKey] || [])];
+const checked = new Set(JSON.parse(sessionStorage.getItem('checklist') || '[]'));
+
+function render() {
+  const commonItems = CHECKLISTS.common;
+  const extraItems = CHECKLISTS[extraKey] || [];
+  const root = document.getElementById('checklistRoot');
+
+  let html = '<div class="cl-section"><div class="cl-section-title">📋 공통 준비물</div><div class="cl-grid">';
+  commonItems.forEach(item => {
+    html += cardHtml(item);
+  });
+  html += '</div></div>';
+
+  if (extraItems.length) {
+    const label = { business:'🏢 업무·관리 추가 준비물', commercial:'🏪 상업 추가 준비물', residential:'🏠 주거·숙박 추가 준비물' }[extraKey];
+    html += `<div class="cl-section"><div class="cl-section-title">${label}</div><div class="cl-grid">`;
+    extraItems.forEach(item => { html += cardHtml(item); });
+    html += '</div></div>';
+  }
+
+  root.innerHTML = html;
+  updateProgress();
+}
+
+function cardHtml(item) {
+  const isChecked = checked.has(item.id);
+  return `
+    <div class="cl-item${isChecked?' checked':''}${item.diff?' diff':''}" onclick="toggle('${item.id}', this)">
+      <div class="cl-check">
+        <svg class="cl-check-icon" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1.5,6 4.5,9.5 10.5,2.5"/></svg>
+      </div>
+      <div>
+        <div class="cl-text">${item.text}</div>
+        <div class="cl-sub">${item.sub}</div>
+        ${item.diff ? '<div class="cl-badge">용도 전용</div>' : ''}
+      </div>
+    </div>`;
+}
+
+function toggle(id, el) {
+  if (checked.has(id)) checked.delete(id);
+  else checked.add(id);
+  el.classList.toggle('checked');
+  sessionStorage.setItem('checklist', JSON.stringify([...checked]));
+  updateProgress();
+}
+
+function updateProgress() {
+  const total = items.length;
+  const done = items.filter(i => checked.has(i.id)).length;
+  document.getElementById('progressText').textContent = `${done} / ${total} 확인 완료`;
+  document.getElementById('progressFill').style.width = (total ? done/total*100 : 0) + '%';
+}
+
+function goNext() {
+  location.href = 'step-form.html';
+}
+
+render();
+</script>
+</body>
+</html>

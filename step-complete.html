@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>입력 자료 확인 — 소방계획서</title>
+<style>
+:root {
+  --primary: #3182F6;
+  --primary-light: #EBF3FF;
+  --success: #10b981;
+  --success-light: #ECFDF5;
+  --danger: #ef4444;
+  --danger-light: #FEF2F2;
+  --warn: #f59e0b;
+  --warn-light: #FFFBEB;
+  --bg: #f0f2f5;
+  --surface: #ffffff;
+  --border: #e2e8f0;
+  --text: #111827;
+  --sub: #6b7280;
+  --radius: 12px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1114;
+    --surface: #1a1d21;
+    --border: #2d3139;
+    --text: #f1f3f6;
+    --sub: #9ca3af;
+    --primary-light: #1a2a42;
+    --success-light: #0d2b20;
+    --danger-light: #2b1010;
+    --warn-light: #2b2010;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1114; --surface: #1a1d21; --border: #2d3139;
+  --text: #f1f3f6; --sub: #9ca3af;
+  --primary-light: #1a2a42; --success-light: #0d2b20;
+  --danger-light: #2b1010; --warn-light: #2b2010;
+}
+:root[data-theme="light"] {
+  --bg: #f0f2f5; --surface: #ffffff; --border: #e2e8f0;
+  --text: #111827; --sub: #6b7280;
+  --primary-light: #EBF3FF; --success-light: #ECFDF5;
+  --danger-light: #FEF2F2; --warn-light: #FFFBEB;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Malgun Gothic', '맑은 고딕', sans-serif; background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; }
+
+/* ── 툴바 ── */
+.toolbar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 20px;
+  display: flex; align-items: center; gap: 10px;
+  position: sticky; top: 0; z-index: 100;
+  box-shadow: 0 1px 6px rgba(0,0,0,.07);
+  flex-shrink: 0;
+}
+.tb-logo { font-weight: 700; font-size: .85rem; color: var(--text); text-decoration: none; display: flex; align-items: center; gap: 7px; }
+.tb-badge { width: 26px; height: 26px; background: var(--primary); border-radius: 6px; color: #fff; display: flex; align-items: center; justify-content: center; font-size: .82rem; }
+.tb-info { margin-left: 10px; }
+.tb-title { font-size: .88rem; font-weight: 700; color: var(--text); }
+.tb-sub { font-size: .72rem; color: var(--sub); margin-top: 1px; }
+.tb-actions { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+.btn { padding: 8px 15px; border-radius: 8px; font-family: inherit; font-size: .82rem; font-weight: 700; cursor: pointer; border: none; transition: opacity .15s; }
+.btn:hover { opacity: .85; }
+.btn-ghost { background: transparent; border: 1.5px solid var(--border); color: var(--sub); }
+.btn-outline { background: transparent; border: 1.5px solid var(--primary); color: var(--primary); }
+.btn-primary { background: var(--primary); color: #fff; }
+
+/* ── 스크롤 영역 ── */
+.scroll { flex: 1; overflow-y: auto; padding: 24px 24px 40px; }
+
+/* ── 완성도 헤더 ── */
+.summary-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px 24px;
+  margin-bottom: 20px;
+  display: flex; align-items: center; gap: 24px;
+}
+.summary-bldg { font-size: 1.15rem; font-weight: 700; }
+.summary-addr { font-size: .8rem; color: var(--sub); margin-top: 3px; }
+.summary-bar-wrap { flex: 1; }
+.bar-label { display: flex; justify-content: space-between; font-size: .75rem; color: var(--sub); margin-bottom: 6px; }
+.bar-track { height: 8px; background: var(--border); border-radius: 999px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 999px; background: var(--primary); transition: width .4s ease; }
+.bar-fill.done { background: var(--success); }
+.summary-counts { display: flex; gap: 16px; flex-shrink: 0; }
+.count-chip { text-align: center; }
+.count-num { font-size: 1.5rem; font-weight: 700; line-height: 1; }
+.count-num.red { color: var(--danger); }
+.count-num.green { color: var(--success); }
+.count-lbl { font-size: .7rem; color: var(--sub); margin-top: 2px; }
+
+/* ── 누락 배너 ── */
+.miss-banner {
+  background: var(--danger-light);
+  border: 1px solid #fca5a5;
+  border-radius: var(--radius);
+  padding: 14px 18px;
+  margin-bottom: 20px;
+  font-size: .82rem;
+  color: var(--danger);
+  display: none;
+}
+.miss-banner strong { font-weight: 700; }
+.miss-list { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+.miss-tag { background: rgba(239,68,68,.12); border: 1px solid rgba(239,68,68,.3); border-radius: 6px; padding: 3px 9px; font-size: .75rem; white-space: nowrap; }
+
+/* ── 카드 그리드 ── */
+.grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+@media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+.card-full { grid-column: 1 / -1; }
+
+/* ── 섹션 카드 ── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.card-head {
+  padding: 13px 18px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 10px;
+}
+.card-tag { font-size: .68rem; font-weight: 700; color: var(--primary); background: var(--primary-light); padding: 2px 7px; border-radius: 5px; letter-spacing: .02em; }
+.card-title { font-size: .88rem; font-weight: 700; }
+.card-miss { margin-left: auto; font-size: .72rem; color: var(--danger); font-weight: 700; display: none; }
+
+/* ── 필드 행 ── */
+.field-row {
+  display: flex; align-items: baseline;
+  padding: 9px 18px;
+  border-bottom: 1px solid var(--border);
+  gap: 12px;
+  font-size: .82rem;
+}
+.field-row:last-child { border-bottom: none; }
+.field-lbl { flex-shrink: 0; width: 110px; color: var(--sub); font-size: .78rem; }
+.field-val { flex: 1; font-weight: 600; color: var(--text); word-break: break-all; }
+.field-val.empty { color: var(--sub); font-weight: 400; font-style: italic; }
+.field-val.missing { color: var(--danger); font-weight: 700; }
+.badge-missing { display: inline-flex; align-items: center; gap: 4px; font-size: .72rem; color: var(--danger); background: var(--danger-light); border: 1px solid #fca5a5; border-radius: 5px; padding: 1px 7px; }
+
+/* ── 태그 목록 (체크박스) ── */
+.tag-list { display: flex; flex-wrap: wrap; gap: 5px; padding: 10px 18px; }
+.tag { font-size: .75rem; padding: 3px 9px; border-radius: 6px; font-weight: 600; }
+.tag-on { background: var(--primary-light); color: var(--primary); }
+.tag-empty { color: var(--sub); font-style: italic; font-size: .78rem; padding: 3px 0; }
+
+/* ── 라디오 표시 ── */
+.radio-val { display: inline-flex; align-items: center; gap: 5px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; }
+.dot-yes { background: var(--success); }
+.dot-no { background: var(--sub); }
+</style>
+</head>
+<body>
+
+<div class="toolbar">
+  <a href="index.html" class="tb-logo">
+    <div class="tb-badge">🔥</div>
+    소방계획서 도우미
+  </a>
+  <div class="tb-info">
+    <div class="tb-title" id="tbTitle">입력 자료 확인</div>
+    <div class="tb-sub" id="tbSub"></div>
+  </div>
+  <div class="tb-actions">
+    <button class="btn btn-ghost" onclick="location.href='step-form.html'">✏️ 수정하기</button>
+    <button class="btn btn-outline" onclick="window.print()">🖨️ 인쇄</button>
+    <button class="btn btn-primary" onclick="location.href='result-pdf.html'">📄 최종 PDF 생성</button>
+  </div>
+</div>
+
+<div class="scroll">
+
+  <!-- 완성도 카드 -->
+  <div class="summary-card">
+    <div>
+      <div class="summary-bldg" id="sumBldg">—</div>
+      <div class="summary-addr" id="sumAddr"></div>
+    </div>
+    <div class="summary-bar-wrap">
+      <div class="bar-label">
+        <span>입력 완성도</span>
+        <span id="barPct">0%</span>
+      </div>
+      <div class="bar-track"><div class="bar-fill" id="barFill" style="width:0%"></div></div>
+    </div>
+    <div class="summary-counts">
+      <div class="count-chip">
+        <div class="count-num red" id="cntMiss">0</div>
+        <div class="count-lbl">미입력</div>
+      </div>
+      <div class="count-chip">
+        <div class="count-num green" id="cntFill">0</div>
+        <div class="count-lbl">입력완료</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 누락 배너 -->
+  <div class="miss-banner" id="missBanner">
+    <strong>⚠️ 필수 항목 미입력</strong> — 아래 항목을 채워야 소방계획서가 완성됩니다.
+    <div class="miss-list" id="missList"></div>
+  </div>
+
+  <div class="grid" id="grid"></div>
+</div>
+
+<script>
+const F    = JSON.parse(sessionStorage.getItem('formData')  || '{}');
+const ADDR = JSON.parse(sessionStorage.getItem('addressData')|| '{}');
+const TYPE = sessionStorage.getItem('buildingType') || 'commercial';
+const TNAME= sessionStorage.getItem('buildingTypeName') || '';
+const bldg = F.f_name || ADDR.buildingName || '';
+const addr = F.f_addr || [ADDR.addr1, ADDR.addr2].filter(Boolean).join(' ');
+
+document.getElementById('tbTitle').textContent = (bldg || '소방계획서') + ' — 입력 자료 확인';
+document.getElementById('tbSub').textContent   = TNAME + ' · ' + new Date().toLocaleDateString('ko-KR');
+document.getElementById('sumBldg').textContent = bldg || '건물명 미입력';
+document.getElementById('sumAddr').textContent = addr || '';
+
+// ── 섹션 정의 ──────────────────────────────────────
+const SECTIONS = [
+  {
+    tag:'서식 1.1', title:'건축물 일반현황', full: true,
+    fields:[
+      { lbl:'대상명',       key:'f_name',        req:true },
+      { lbl:'도로명주소',   key:'f_addr',        req:true },
+      { lbl:'수신기 위치',  key:'f_receiver',    req:false },
+      { lbl:'사용승인일',   key:'f_approvalDate',req:false },
+      { lbl:'지상/지하층',  fn: f => f.f_floorUp ? `지상 ${f.f_floorUp}층 / 지하 ${f.f_floorDown||0}층` : '', req:true, reqKey:'f_floorUp' },
+      { lbl:'연면적',       key:'f_totalArea',   req:true, unit:'㎡' },
+      { lbl:'건축면적',     key:'f_buildArea',   req:false, unit:'㎡' },
+      { lbl:'높이',         key:'f_height',      req:false, unit:'m' },
+      { lbl:'구조',         key:'f_structure',   req:false },
+      { lbl:'지붕형태',     key:'f_roof',        req:false },
+      { lbl:'엘리베이터',   key:'f_elevator',    req:false },
+      { lbl:'주차장',       fn: f => f.f_parking ? `${f.f_parking}  ${f.f_parkingCnt||''}대` : '', req:false },
+      { lbl:'운영시간',     key:'f_hours',       req:false },
+      { lbl:'근무인원(주간)',key:'f_staffDay',    req:false, unit:'명' },
+      { lbl:'근무인원(야간)',key:'f_staffNight',  req:false, unit:'명' },
+      { lbl:'최대수용인원', key:'f_maxPerson',   req:false, unit:'명' },
+    ]
+  },
+  {
+    tag:'화재보험', title:'화재보험',
+    fields:[
+      { lbl:'보험사',   key:'f_insurer',     req:false },
+      { lbl:'보험기간', key:'f_insurePeriod', req:false },
+      { lbl:'보험금액', key:'f_insureAmt',   req:false, unit:'만원' },
+    ]
+  },
+  {
+    tag:'서식 1.4', title:'소방시설',
+    type:'checkgroup',
+    keys:['소화기구','옥내소화전설비','스프링클러설비','간이스프링클러설비','물분무소화설비',
+          '포소화설비','이산화탄소소화설비','할론소화설비','청정소화약제소화설비','옥외소화전설비',
+          '자동화재탐지설비','비상방송설비','시각경보기','가스누설경보기','통합감시시설',
+          '피난기구','인명구조기구','유도등','비상조명등','휴대용비상조명등',
+          '연결송수관설비','비상콘센트설비','무선통신보조설비','제연설비','연결살수설비',
+          '상수도소화용수설비','소화수조·저수조'],
+    prefix:'equip_'
+  },
+  {
+    tag:'서식 1.5', title:'피난·방화시설',
+    type:'checkgroup',
+    keys:['옥내피난계단','특별피난계단','옥외피난계단','피난교','피난용트랩','피난안전구역','옥상광장',
+          '방화문 (갑종)','방화문 (을종)','방화셔터','방화댐퍼','드렌처설비',
+          '기계제연(부속실)','기계제연(거실)','자연제연'],
+    prefix:'',
+    keyMap: k => k.startsWith('방화') || k.startsWith('드렌처') ? 'fire_'+k
+               : k.startsWith('기계제연') || k.startsWith('자연제연') ? 'smoke_'+k
+               : 'stair_'+k
+  },
+  {
+    tag:'방염', title:'방염물품',
+    fields:[
+      { lbl:'방염물품 여부', fn: f => f.radio_flame === 'yes' ? '있음' : f.radio_flame === 'no' ? '없음' : '', req:false },
+      { lbl:'방염물품 목록', key:'f_flameItems', req:false },
+    ]
+  },
+  {
+    tag:'기타시설', title:'전기·가스·위험물',
+    fields:[
+      { lbl:'수전설비',   key:'f_elecKva',   req:false, unit:'kVA' },
+      { lbl:'자가발전기', key:'f_generator', req:false },
+      { lbl:'발전기용량', key:'f_genKva',    req:false, unit:'kVA' },
+      { lbl:'전기실',     key:'f_elecRoom',  req:false },
+      { lbl:'전기차충전소',fn: f => f.radio_ev === 'yes' ? '있음' : f.radio_ev === 'no' ? '없음' : '', req:false },
+      { lbl:'가스 종류',  key:'f_gasType',   req:false },
+      { lbl:'가스 위치',  key:'f_gasLoc',    req:false },
+      { lbl:'가스밸브',   key:'f_gasValve',  req:false },
+      { lbl:'위험물',     fn: f => f.radio_hazmat === 'yes' ? `있음 — ${f.f_hazmatDetail||'상세 미입력'}` : f.radio_hazmat === 'no' ? '없음' : '', req:false },
+      { lbl:'흡연구역',   fn: f => f.radio_smoke === 'yes' ? `있음 — ${f.f_smokeLoc||'위치 미입력'}` : f.radio_smoke === 'no' ? '없음' : '', req:false },
+    ]
+  },
+  {
+    tag:'서식 1.7', title:'소방안전관리자',
+    fields:[
+      { lbl:'성명',       key:'f_mgrName',    req:true },
+      { lbl:'직책',       key:'f_mgrTitle',   req:false },
+      { lbl:'사무실전화', key:'f_mgrTel',     req:true },
+      { lbl:'핸드폰',     key:'f_mgrCell',    req:false },
+      { lbl:'등급',       key:'f_mgrGrade',   req:true },
+      { lbl:'선임일',     key:'f_mgrDate',    req:false },
+      { lbl:'자격증번호', key:'f_mgrLicense', req:false },
+    ]
+  },
+  {
+    tag:'대리자', title:'소방안전관리 대리자',
+    fields:[
+      { lbl:'성명',     key:'f_deputyName',  req:false },
+      { lbl:'직책',     key:'f_deputyTitle', req:false },
+      { lbl:'핸드폰',   key:'f_deputyCell',  req:false },
+      { lbl:'지정일',   key:'f_deputyDate',  req:false },
+    ]
+  },
+  {
+    tag:'서식 2.1', title:'자위소방대',
+    fields:[
+      { lbl:'대장 성명',   key:'f_brigadeChief',    req:true },
+      { lbl:'대장 연락처', key:'f_brigadeChiefTel',  req:false },
+      { lbl:'부대장 성명', key:'f_brigadeVice',      req:false },
+      { lbl:'부대장 연락처',key:'f_brigadeViceTel',  req:false },
+      { lbl:'총 인원',     key:'f_totalStaff',       req:false, unit:'명' },
+    ]
+  },
+  {
+    tag:'서식 1.10', title:'소방훈련·점검 계획',
+    fields:[
+      { lbl:'훈련 월',    fn: f => ['4월','10월'].filter(m=>f['drill_'+m]).join(', ') || '', req:false },
+      { lbl:'훈련 종류',  key:'f_drillType', req:true },
+      { lbl:'연간 횟수',  key:'f_drillCnt',  req:false, unit:'회' },
+      { lbl:'작동점검',   key:'f_inspCheck', req:false },
+      { lbl:'종합점검',   key:'f_inspFull',  req:false },
+      { lbl:'점검업체',   key:'f_inspFirm',  req:false },
+      { lbl:'업체 전화',  key:'f_inspTel',   req:false },
+    ]
+  },
+];
+
+// ── 렌더링 ─────────────────────────────────────────
+const grid = document.getElementById('grid');
+let totalReq = 0, filledReq = 0;
+const missingLabels = [];
+
+function val(f, field) {
+  if (field.fn) return field.fn(f);
+  const v = f[field.key];
+  if (v === undefined || v === null || v === '') return '';
+  return field.unit ? v + ' ' + field.unit : v;
+}
+
+SECTIONS.forEach(sec => {
+  const card = document.createElement('div');
+  card.className = 'card' + (sec.full ? ' card-full' : '');
+
+  // 헤더
+  const head = document.createElement('div');
+  head.className = 'card-head';
+  head.innerHTML = `<span class="card-tag">${sec.tag}</span><span class="card-title">${sec.title}</span><span class="card-miss" id="miss_${sec.tag}"></span>`;
+  card.appendChild(head);
+
+  if (sec.type === 'checkgroup') {
+    // 체크박스 그룹
+    const keys = sec.keys;
+    const getKey = sec.keyMap || (k => (sec.prefix || '') + k);
+    const checked = keys.filter(k => F[getKey(k)]);
+    const div = document.createElement('div');
+    div.className = 'tag-list';
+    if (checked.length === 0) {
+      div.innerHTML = '<span class="tag-empty">선택된 항목 없음</span>';
+    } else {
+      div.innerHTML = checked.map(k => `<span class="tag tag-on">${k}</span>`).join('');
+    }
+    card.appendChild(div);
+  } else {
+    // 필드 목록
+    let secMiss = 0;
+    sec.fields.forEach(field => {
+      const v = val(F, field);
+      const isEmpty = !v;
+
+      if (field.req) {
+        totalReq++;
+        if (isEmpty) { secMiss++; missingLabels.push(field.lbl); }
+        else filledReq++;
+      }
+
+      const row = document.createElement('div');
+      row.className = 'field-row';
+
+      let valHtml;
+      if (isEmpty && field.req) {
+        valHtml = `<span class="badge-missing">⚠ 필수 미입력</span>`;
+      } else if (isEmpty) {
+        valHtml = `<span class="field-val empty">—</span>`;
+      } else {
+        valHtml = `<span class="field-val">${v}</span>`;
+      }
+
+      row.innerHTML = `<span class="field-lbl">${field.lbl}</span>${valHtml}`;
+      card.appendChild(row);
+    });
+
+    if (secMiss > 0) {
+      const missEl = card.querySelector(`#miss_${sec.tag}`);
+      if (missEl) { missEl.textContent = `미입력 ${secMiss}건`; missEl.style.display = 'block'; }
+    }
+  }
+
+  grid.appendChild(card);
+});
+
+// ── 완성도 업데이트 ─────────────────────────────────
+const pct = totalReq === 0 ? 100 : Math.round(filledReq / totalReq * 100);
+document.getElementById('barPct').textContent = pct + '%';
+const fill = document.getElementById('barFill');
+fill.style.width = pct + '%';
+if (pct === 100) fill.classList.add('done');
+document.getElementById('cntMiss').textContent  = totalReq - filledReq;
+document.getElementById('cntFill').textContent  = filledReq;
+
+if (missingLabels.length > 0) {
+  const banner = document.getElementById('missBanner');
+  banner.style.display = 'block';
+  document.getElementById('missList').innerHTML =
+    missingLabels.map(l => `<span class="miss-tag">${l}</span>`).join('');
+}
+</script>
+</body>
+</html>

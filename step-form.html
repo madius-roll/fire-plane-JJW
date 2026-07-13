@@ -1,0 +1,1384 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>기본정보 입력 — 소방계획서 도우미</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body{min-height:100vh;display:flex;flex-direction:column;background:var(--bg)}
+    .wiz-header{background:var(--surface);border-bottom:1px solid var(--border);padding:14px 24px;position:sticky;top:0;z-index:100}
+    .wiz-header-inner{max-width:1100px;margin:0 auto;display:flex;align-items:center;gap:20px}
+    .wiz-logo{display:flex;align-items:center;gap:8px;font-weight:700;font-size:.88rem;color:var(--text);text-decoration:none;flex-shrink:0}
+    .wiz-logo-badge{width:28px;height:28px;background:var(--primary);border-radius:7px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:.9rem}
+    .wiz-steps{display:flex;align-items:center;flex:1;justify-content:center}
+    .ws{display:flex;align-items:center;gap:7px;font-size:.74rem;font-weight:600;color:var(--sub)}
+    .ws.active{color:var(--primary)}.ws.done{color:var(--sub)}
+    .ws-num{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:700;border:1.5px solid var(--border);background:var(--bg);color:var(--sub);flex-shrink:0}
+    .ws.active .ws-num{background:var(--primary);border-color:var(--primary);color:#fff}
+    .ws.done .ws-num{background:var(--bg);border-color:var(--border)}
+    .ws-line{width:22px;height:1px;background:var(--border);margin:0 2px}
+    @media(max-width:700px){.ws-label{display:none}.ws-line{width:10px}}
+
+    /* 레이아웃 */
+    .layout{display:flex;flex:1;max-width:1100px;margin:0 auto;width:100%;gap:0;padding:0 24px}
+    @media(max-width:768px){.layout{flex-direction:column;padding:0}}
+
+    /* 사이드바 */
+    .sidebar{width:220px;flex-shrink:0;padding:28px 0 40px;position:sticky;top:62px;height:fit-content;max-height:calc(100vh - 70px);overflow-y:auto}
+    @media(max-width:768px){.sidebar{width:100%;position:static;padding:16px 16px 0;overflow-x:auto;white-space:nowrap;max-height:none}}
+    .sidebar-title{font-size:.68rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--sub);margin-bottom:10px;padding:0 4px}
+    @media(max-width:768px){.sidebar-title{display:none}}
+    .nav-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;cursor:pointer;font-size:.82rem;font-weight:600;color:var(--sub);transition:background .12s,color .12s;white-space:normal}
+    @media(max-width:768px){.nav-item{display:inline-flex;white-space:nowrap;border-radius:20px;padding:7px 14px;border:1.5px solid var(--border);margin-right:6px;margin-bottom:8px}}
+    .nav-item:hover{background:var(--bg);color:var(--text)}
+    .nav-item.active{background:rgba(49,130,246,.08);color:var(--primary)}
+    @media(max-width:768px){.nav-item.active{background:var(--primary);color:#fff;border-color:var(--primary)}}
+    .nav-dot{width:7px;height:7px;border-radius:50%;background:var(--border);flex-shrink:0}
+    .nav-item.active .nav-dot{background:var(--primary)}
+    .nav-item.done .nav-dot{background:#00C471}
+    @media(max-width:768px){.nav-dot{display:none}}
+    .nav-item.done{color:var(--sub)}
+
+    /* 본문 */
+    .main{flex:1;padding:28px 0 28px 28px;min-width:0}
+    @media(max-width:768px){.main{padding:16px}}
+
+    .section-panel{display:none}
+    .section-panel.active{display:block}
+
+    .panel-header{margin-bottom:24px}
+    .panel-tag{font-size:.68rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--primary);margin-bottom:6px}
+    .panel-title{font-size:1.15rem;font-weight:700;color:var(--text);margin-bottom:4px}
+    .panel-desc{font-size:.82rem;color:var(--sub)}
+
+    .form-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:24px;margin-bottom:14px}
+    .form-card-title{font-size:.78rem;font-weight:700;color:var(--text);letter-spacing:.03em;margin-bottom:18px;display:flex;align-items:center;gap:8px}
+    .form-card-title::after{content:'';flex:1;height:1px;background:var(--border)}
+    .form-group{margin-bottom:14px}
+    .form-label{display:block;font-size:.8rem;font-weight:600;color:var(--text);margin-bottom:5px}
+    .form-label small{color:var(--sub);font-weight:400;font-size:.73rem;margin-left:4px}
+    .form-input{width:100%;padding:10px 13px;border:1.5px solid var(--border);border-radius:var(--radius);font-family:inherit;font-size:.88rem;color:var(--text);background:var(--bg);transition:border-color .15s,box-shadow .15s;outline:none}
+    .form-input:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(49,130,246,.1);background:var(--surface)}
+    .form-input::placeholder{color:var(--sub)}
+    .form-input[readonly]{color:var(--sub)}
+    select.form-input{cursor:pointer}
+    .form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .form-row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+    @media(max-width:500px){.form-row,.form-row-3{grid-template-columns:1fr}}
+    .input-unit{display:flex;align-items:center;gap:0}
+    .input-unit .form-input{border-radius:var(--radius) 0 0 var(--radius)}
+    .unit-label{padding:10px 12px;background:var(--bg);border:1.5px solid var(--border);border-left:none;border-radius:0 var(--radius) var(--radius) 0;font-size:.82rem;color:var(--sub);white-space:nowrap}
+
+    /* 체크박스 그리드 */
+    .check-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:7px}
+    .check-item{display:flex;align-items:center;gap:9px;padding:9px 12px;border:1.5px solid var(--border);border-radius:9px;cursor:pointer;font-size:.82rem;font-weight:500;color:var(--text);transition:border-color .12s;user-select:none}
+    .check-item:hover{border-color:var(--primary)}
+    .check-item.on{border-color:var(--primary);background:rgba(49,130,246,.04);color:var(--primary)}
+    .check-box{width:18px;height:18px;border-radius:4px;border:1.5px solid var(--border);flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:background .12s,border-color .12s}
+    .check-item.on .check-box{background:var(--primary);border-color:var(--primary)}
+    .check-svg{display:none}
+    .check-item.on .check-svg{display:block}
+
+    /* 동적 테이블 (입주사/업소 현황) */
+    .dyn-table{width:100%;border-collapse:collapse;font-size:.8rem;margin-bottom:10px}
+    .dyn-table th{padding:8px 10px;background:var(--bg);border:1px solid var(--border);font-weight:700;color:var(--sub);text-align:center;white-space:nowrap}
+    .dyn-table td{padding:6px 6px;border:1px solid var(--border)}
+    .dyn-table td input{width:100%;border:none;background:transparent;font-family:inherit;font-size:.8rem;color:var(--text);outline:none;padding:3px 4px}
+    .dyn-table td input:focus{background:rgba(49,130,246,.04)}
+    .dyn-table td.del-col{width:36px;text-align:center}
+    .btn-del-row{background:none;border:none;color:var(--sub);cursor:pointer;font-size:1rem;line-height:1;padding:2px 6px;border-radius:4px}
+    .btn-del-row:hover{color:#d14040;background:rgba(255,0,0,.06)}
+    .btn-add-row{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border:1.5px dashed var(--border);border-radius:9px;background:transparent;color:var(--sub);font-family:inherit;font-size:.8rem;font-weight:600;cursor:pointer;transition:border-color .15s,color .15s}
+    .btn-add-row:hover{border-color:var(--primary);color:var(--primary)}
+    .table-wrap{overflow-x:auto;margin-bottom:10px}
+
+    /* 섹션 이동 버튼 */
+    .panel-nav{display:flex;gap:10px;justify-content:space-between;margin-top:28px;padding-top:20px;border-top:1px solid var(--border)}
+    .btn-prev{display:inline-flex;align-items:center;gap:6px;padding:11px 18px;border:1.5px solid var(--border);border-radius:10px;font-family:inherit;font-size:.88rem;font-weight:600;color:var(--sub);background:transparent;cursor:pointer}
+    .btn-prev:hover{border-color:var(--sub);color:var(--text)}
+    .btn-nxt{display:inline-flex;align-items:center;gap:8px;padding:12px 24px;background:var(--primary);color:#fff;border:none;border-radius:10px;font-family:inherit;font-size:.9rem;font-weight:700;cursor:pointer;transition:background .15s}
+    .btn-nxt:hover{background:var(--primary-dark)}
+    .btn-finish{background:#00C471}
+    .btn-finish:hover{background:#00a860}
+
+    .save-toast{position:fixed;bottom:24px;right:24px;background:#1e2834;color:#fff;padding:10px 18px;border-radius:10px;font-size:.8rem;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;z-index:999}
+    .save-toast.show{opacity:1}
+
+    /* 라디오 그룹 */
+    .radio-group{display:flex;gap:8px;flex-wrap:wrap}
+    .radio-item{display:flex;align-items:center;gap:7px;padding:9px 14px;border:1.5px solid var(--border);border-radius:9px;cursor:pointer;font-size:.82rem;font-weight:500;color:var(--text);transition:border-color .12s;user-select:none}
+    .radio-item:hover{border-color:var(--primary)}
+    .radio-item.on{border-color:var(--primary);background:rgba(49,130,246,.04);color:var(--primary)}
+    .radio-dot{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--border);flex-shrink:0;display:flex;align-items:center;justify-content:center}
+    .radio-item.on .radio-dot{border-color:var(--primary)}
+    .radio-inner{width:8px;height:8px;border-radius:50%;background:var(--primary);display:none}
+    .radio-item.on .radio-inner{display:block}
+
+    /* 분기 박스 */
+    .branch-box{border:1.5px solid var(--border);border-radius:12px;padding:18px;margin-top:12px;display:none}
+    .branch-box.show{display:block}
+  </style>
+</head>
+<body>
+
+<header class="wiz-header">
+  <div class="wiz-header-inner">
+    <a href="index.html" class="wiz-logo">
+      <div class="wiz-logo-badge">🔥</div>
+      소방계획서 도우미
+    </a>
+    <nav class="wiz-steps">
+      <div class="ws done"><div class="ws-num">✓</div><span class="ws-label">용도 선택</span></div>
+      <div class="ws-line"></div>
+      <div class="ws done"><div class="ws-num">✓</div><span class="ws-label">주소 입력</span></div>
+      <div class="ws-line"></div>
+      <div class="ws done"><div class="ws-num">✓</div><span class="ws-label">준비물 확인</span></div>
+      <div class="ws-line"></div>
+      <div class="ws active"><div class="ws-num">4</div><span class="ws-label">기본정보 입력</span></div>
+      <div class="ws-line"></div>
+      <div class="ws"><div class="ws-num">5</div><span class="ws-label">계획서 완성</span></div>
+    </nav>
+    <button onclick="clearLocalBackup()" style="flex-shrink:0;padding:6px 12px;border:1.5px solid var(--border);border-radius:8px;background:transparent;color:var(--sub);font-family:inherit;font-size:.72rem;font-weight:600;cursor:pointer" title="localStorage에 백업된 입력값을 삭제합니다">테스트 데이터 초기화</button>
+  </div>
+</header>
+
+<div style="flex:1;display:flex;flex-direction:column">
+<div class="layout">
+  <!-- 사이드바 -->
+  <aside class="sidebar">
+    <div class="sidebar-title">섹션</div>
+    <div id="navList"></div>
+  </aside>
+
+  <!-- 메인 -->
+  <main class="main" id="mainContent"></main>
+</div>
+</div>
+
+<div class="save-toast" id="toast">저장됨 ✓</div>
+
+<script>
+// ── 테스트 편의: localStorage 자동 백업/복원 ──────────────────
+// sessionStorage는 탭·브라우저를 닫으면 사라지므로, 매번 재입력하지
+// 않도록 formData/addressData/buildingType을 localStorage에도 미러링하고
+// 새 세션 시작 시(sessionStorage가 비어있을 때) 자동으로 복원한다.
+const LS_KEYS = ['formData', 'addressData', 'buildingType', 'buildingTypeName', 'buildingTypeIcon'];
+let _restoredFromBackup = false;
+(function restoreFromLocalBackup(){
+  if (!sessionStorage.getItem('formData')) {
+    let restored = false;
+    LS_KEYS.forEach(k => {
+      const v = localStorage.getItem('lastTest_' + k);
+      if (v !== null) { sessionStorage.setItem(k, v); restored = true; }
+    });
+    _restoredFromBackup = restored;
+  }
+})();
+function backupToLocal(){
+  LS_KEYS.forEach(k => {
+    const v = sessionStorage.getItem(k);
+    if (v !== null) localStorage.setItem('lastTest_' + k, v);
+  });
+}
+function clearLocalBackup(){
+  if (!confirm('localStorage에 백업된 이전 입력값을 삭제할까요? (현재 화면 데이터는 유지됩니다)')) return;
+  LS_KEYS.forEach(k => localStorage.removeItem('lastTest_' + k));
+  showToast();
+}
+
+const typeId = sessionStorage.getItem('buildingType') || 'business';
+const typeName = sessionStorage.getItem('buildingTypeName') || '업무·관리시설';
+const typeIcon = sessionStorage.getItem('buildingTypeIcon') || '🏢';
+const addr = JSON.parse(sessionStorage.getItem('addressData') || '{}');
+const formData = JSON.parse(sessionStorage.getItem('formData') || '{}');
+backupToLocal();
+
+// ── 섹션 정의 ──────────────────────────────────────────────
+const SECTIONS = [
+  { id:'s1', label:'건축물 기본정보', icon:'🏗️' },
+  { id:'s1b', label:'세부현황', icon:'📋', typeOnly: true },
+  { id:'s2', label:'소방시설 현황', icon:'🧯' },
+  { id:'s3', label:'피난·방화시설', icon:'🚪' },
+  { id:'s4', label:'기타시설', icon:'⚡' },
+  { id:'s5', label:'소방안전관리자', icon:'👤' },
+  { id:'s6', label:'자위소방대', icon:'🧑‍🚒' },
+  { id:'s7', label:'훈련·점검 계획', icon:'📅' },
+];
+
+let currentIdx = 0;
+const visibleSections = SECTIONS.filter(s => !s.typeOnly || typeId !== 'other');
+
+// ── 네비 렌더 ──────────────────────────────────────────────
+function renderNav() {
+  document.getElementById('navList').innerHTML = visibleSections.map((s, i) =>
+    `<div class="nav-item${i===currentIdx?' active':''}" onclick="goSection(${i})">
+      <div class="nav-dot"></div>${s.icon} ${s.label}
+    </div>`
+  ).join('');
+}
+
+// ── 패널 렌더 ──────────────────────────────────────────────
+function renderSection(idx) {
+  const s = visibleSections[idx];
+  const isFirst = idx === 0;
+  const isLast = idx === visibleSections.length - 1;
+  const nav = `
+    <div class="panel-nav">
+      ${isFirst
+        ? `<button class="btn-prev" onclick="location.href='step-checklist.html'">← 준비물로</button>`
+        : `<button class="btn-prev" onclick="goSection(${idx-1})">← 이전 섹션</button>`}
+      ${isLast
+        ? `<button class="btn-nxt btn-finish" onclick="finish()">계획서 완성 →</button>`
+        : `<button class="btn-nxt" onclick="goSection(${idx+1})">다음 섹션 →</button>`}
+    </div>`;
+
+  const builders = { s1: buildS1, s1b: buildS1b, s2: buildS2, s3: buildS3, s4: buildS4, s5: buildS5, s6: buildS6, s7: buildS7 };
+  document.getElementById('mainContent').innerHTML =
+    (builders[s.id] || (() => '<p>준비중</p>'))() + nav;
+
+  // 저장된 값 복원
+  restoreFormData();
+  // 이벤트 바인딩
+  bindAutoSave();
+  // 타입별 특수 초기화
+  if (s.id === 's1b') initS1b();
+  if (s.id === 's6') initS6();
+}
+
+function goSection(idx) {
+  saveCurrentData();
+  currentIdx = idx;
+  renderNav();
+  renderSection(idx);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ── S1: 건축물 기본정보 ────────────────────────────────────
+function buildS1() {
+  return `
+  <div class="panel-header">
+    <div class="panel-tag">서식 1.1</div>
+    <div class="panel-title">건축물 기본정보</div>
+    <div class="panel-desc">건축물대장을 참고하여 입력하세요. 주소는 이전 단계에서 자동으로 채워졌습니다.</div>
+  </div>
+  <div class="form-card">
+    <div class="form-card-title">📋 표지 용도 <small style="font-weight:400;color:var(--sub)">(서식 표지 체크항목)</small></div>
+    <div class="form-group">
+      <label class="form-label">건물 용도 <small>해당하는 항목 선택</small></label>
+      <div class="check-grid">
+        ${['근린생활시설','위락시설','판매시설','지하가','복합건축물'].map(i=>`
+        <div class="check-item" onclick="toggleCheck(this,'cover_${i}')"><div class="check-box"><svg class="check-svg" width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1.5,6 4.5,9.5 10.5,2.5"/></svg></div>${i}</div>`).join('')}
+      </div>
+    </div>
+  </div>
+
+  <div class="form-card">
+    <div class="form-card-title">📍 위치 및 명칭</div>
+    <div class="form-group">
+      <label class="form-label">건물 명칭</label>
+      <input class="form-input" id="f_name" type="text" placeholder="예) 골드빌딩" value="${esc(addr.buildingName||'')}">
+    </div>
+    <div class="form-group">
+      <label class="form-label">소재지 (도로명 주소)</label>
+      <input class="form-input" id="f_addr" type="text" readonly value="${esc((addr.addr1||'')+(addr.addr2?' '+addr.addr2:''))}">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">관할소방서</label>
+        <input class="form-input" id="f_firestation" type="text" value="${esc(addr.fireStation||'')}">
+      </div>
+      <div class="form-group">
+        <label class="form-label">우편번호</label>
+        <input class="form-input" id="f_zip" type="text" value="${esc(addr.zip||'')}">
+      </div>
+    </div>
+  </div>
+
+  <div class="form-card">
+    <div class="form-card-title">👤 대표자 정보</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">대표자 성명</label>
+        <input class="form-input" id="f_owner" type="text" placeholder="예) 홍길동">
+      </div>
+      <div class="form-group">
+        <label class="form-label">대표자 연락처</label>
+        <input class="form-input" id="f_ownerTel" type="tel" placeholder="02-0000-0000">
+      </div>
+    </div>
+  </div>
+
+  <div class="form-card">
+    <div class="form-card-title">📐 규모 및 구조</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">지상 층수</label>
+        <div class="input-unit"><input class="form-input" id="f_floorUp" type="number" placeholder="0"><span class="unit-label">층</span></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">지하 층수</label>
+        <div class="input-unit"><input class="form-input" id="f_floorDown" type="number" placeholder="0"><span class="unit-label">층</span></div>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">연면적</label>
+        <div class="input-unit"><input class="form-input" id="f_totalArea" type="number" placeholder="0"><span class="unit-label">㎡</span></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">건축면적</label>
+        <div class="input-unit"><input class="form-input" id="f_buildArea" type="number" placeholder="0"><span class="unit-label">㎡</span></div>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">건물 높이</label>
+        <div class="input-unit"><input class="form-input" id="f_height" type="number" placeholder="0"><span class="unit-label">m</span></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">사용승인일</label>
+        <input class="form-input" id="f_approvalDate" type="date">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">주구조</label>
+        <select class="form-input" id="f_structure">
+          <option value="">선택</option>
+          <option>철근콘크리트조</option><option>철골철근콘크리트조</option>
+          <option>철골조</option><option>조적조</option><option>목조</option><option>기타</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">지붕구조</label>
+        <select class="form-input" id="f_roof">
+          <option value="">선택</option>
+          <option>평지붕(슬래브)</option><option>경사지붕</option><option>샌드위치패널</option><option>기타</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="form-card">
+    <div class="form-card-title">👥 운영 현황</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">근무인원 <small>평일 주간</small></label>
+        <div class="input-unit"><input class="form-input" id="f_staffDay" type="number" placeholder="0"><span class="unit-label">명</span></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">거주인원</label>
+        <div class="input-unit"><input class="form-input" id="f_staffResident" type="number" placeholder="0"><span class="unit-label">명</span></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">최대수용인원</label>
+        <div class="input-unit"><input class="form-input" id="f_maxPerson" type="number" placeholder="0"><span class="unit-label">명</span></div>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">운영시간 (평일 주간)</label>
+        <input class="form-input" id="f_hoursWeekDay" type="text" placeholder="예) 10:00~22:00">
+      </div>
+      <div class="form-group">
+        <label class="form-label">운영시간 (평일 야간)</label>
+        <input class="form-input" id="f_hoursWeekNight" type="text" placeholder="예) 22:00~00:00">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">운영시간 (휴일 주간)</label>
+        <input class="form-input" id="f_hoursHoliDay" type="text" placeholder="예) 10:00~22:00">
+      </div>
+      <div class="form-group">
+        <label class="form-label">운영시간 (휴일 야간)</label>
+        <input class="form-input" id="f_hoursHoliNight" type="text" placeholder="예) 22:00~00:00">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">해당 여부 <small>해당하는 항목 체크 (각각 관련 서식 작성 필요) · 업무대행은 [소방안전관리자] 섹션에서 설정</small></label>
+      <div class="check-grid">
+        ${[
+          ['공공기관','공공기관 해당 시 서식 1.11.5 생략'],
+          ['권원분리','권원 분리 해당 시 서식 1.9 작성'],
+          ['다중이용업','다중이용업 있을 시 서식 1.10.3 작성'],
+        ].map(([v,hint])=>`
+        <div class="check-item" title="${hint}" onclick="toggleCheck(this,'bldg_${v}')"><div class="check-box"><svg class="check-svg" width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1.5,6 4.5,9.5 10.5,2.5"/></svg></div>${v}</div>`).join('')}
+      </div>
+    </div>
+  </div>
+
+  <div class="form-card">
+    <div class="form-card-title">🏦 부대시설</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">수신기 위치</label>
+        <input class="form-input" id="f_receiver" type="text" placeholder="예) 지하1층 방재실">
+      </div>
+      <div class="form-group">
+        <label class="form-label">승강기 종류 및 대수</label>
+        <input class="form-input" id="f_elevator" type="text" placeholder="예) 승객용 4대, 비상용 1대">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">주차장</label>
+        <select class="form-input" id="f_parking">
+          <option value="">선택</option>
+          <option>없음</option><option>옥내 자주식</option><option>옥내 기계식</option>
+          <option>옥외</option><option>옥내+옥외 혼합</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">주차 가능 대수</label>
+        <div class="input-unit"><input class="form-input" id="f_parkingCnt" type="number" placeholder="0"><span class="unit-label">대</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="form-card">
+    <div class="form-card-title">🛡️ 화재보험</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">보험사명</label>
+        <input class="form-input" id="f_insurer" type="text" placeholder="예) 삼성화재">
+      </div>
+      <div class="form-group">
+        <label class="form-label">보험 기간</label>
+        <input class="form-input" id="f_insurePeriod" type="text" placeholder="예) 2025.01.01~2026.01.01">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">보험 가입금액</label>
+      <div class="input-unit"><input class="form-input" id="f_insureAmt" type="number" placeholder="0"><span class="unit-label">만원</span></div>
+    </div>
+  </div>`;
+}
+
+// ── S1b: 용도별 세부현황 ───────────────────────────────────
+function buildS1b() {
+  if (typeId === 'business') return buildS1b_business();
+  if (typeId === 'commercial') return buildS1b_commercial();
+  if (typeId === 'residential') return buildS1b_residential();
+  if (typeId === 'industrial') return buildS1b_industrial();
+  return '<p style="padding:20px;color:var(--sub);font-size:.85rem">이 용도는 추가 세부현황 항목이 없습니다.</p>';
+}
+
+function buildS1b_business() {
+  return `
+  <div class="panel-header">
+    <div class="panel-tag">서식 1.2 — 업무·관리 전용</div>
+    <div class="panel-title">입주사 및 구역별 현황</div>
+    <div class="panel-desc">건물 내 각 구역(층/사무실)의 입주사 현황을 입력하세요.</div>
+  </div>
+  <div class="form-card">
+    <div class="form-card-title">🏢 입주사 현황</div>
+    <div class="form-group">
+      <label class="form-label">권원분리 여부</label>
+      <div class="radio-group" id="rg_authority">
+        <div class="radio-item" onclick="radioSelect('authority','no',this)"><div class="radio-dot"><div class="radio-inner"></div></div>단일 소유·관리</div>
+        <div class="radio-item" onclick="radioSelect('authority','yes',this)"><div class="radio-dot"><div class="radio-inner"></div></div>권원분리 (복수 소유/임차)</div>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="dyn-table" id="tenantTable">
+        <thead><tr><th>동</th><th>층</th><th>명칭/용도</th><th>면적(㎡)</th><th>평일<br>주간</th><th>평일<br>야간</th><th>휴일<br>주간</th><th>휴일<br>야간</th><th>관리주체(입주사)</th><th>담당자</th><th>연락처</th><th>다중<br>이용업</th><th></th></tr></thead>
+        <tbody id="tenantBody"></tbody>
+      </table>
+    </div>
+    <button class="btn-add-row" onclick="addRow('tenant')">+ 행 추가</button>
+  </div>`;
+}
+
+function buildS1b_commercial() {
+  return `
+  <div class="panel-header">
+    <div class="panel-tag">서식 1.2 / 1.10.3 — 상업 전용</div>
+    <div class="panel-title">층별 업종 및 다중이용업소 현황</div>
+    <div class="panel-desc">층별 입주 업종과 다중이용업소(노래방·식당·PC방 등) 현황을 입력하세요.</div>
+  </div>
+  <div class="form-card">
+    <div class="form-card-title">🏪 층별 업종 현황</div>
+    <div class="table-wrap">
+      <table class="dyn-table" id="floorTable">
+        <thead><tr><th>층</th><th>용도·업종</th><th>업체명</th><th>영업시간</th><th>수용인원</th><th>다중이용업</th><th></th></tr></thead>
+        <tbody id="floorBody"></tbody>
+      </table>
+    </div>
+    <button class="btn-add-row" onclick="addRow('floor')">+ 행 추가</button>
+  </div>
+  <div class="form-card">
+    <div class="form-card-title">🎤 다중이용업소 관리현황 (서식 1.10.3)</div>
+    <div class="table-wrap">
+      <table class="dyn-table" id="multiTable">
+        <thead><tr><th>위치</th><th>사업장명</th><th>업종</th><th>영업시간</th><th>수용인원</th><th>안전시설 완비증명</th><th></th></tr></thead>
+        <tbody id="multiBody"></tbody>
+      </table>
+    </div>
+    <button class="btn-add-row" onclick="addRow('multi')">+ 행 추가</button>
+  </div>`;
+}
+
+function buildS1b_residential() {
+  return `
+  <div class="panel-header">
+    <div class="panel-tag">서식 1.2 — 주거·숙박 전용</div>
+    <div class="panel-title">공동주택 / 숙박시설 세부현황</div>
+    <div class="panel-desc">해당하는 유형을 선택한 후 현황을 입력하세요.</div>
+  </div>
+  <div class="form-card">
+    <div class="form-card-title">🏘️ 시설 유형 선택</div>
+    <div class="radio-group" id="rg_resType">
+      <div class="radio-item" onclick="radioSelect('resType','apartment',this);showResBranch('apartment')"><div class="radio-dot"><div class="radio-inner"></div></div>공동주택 (아파트·연립·다세대)</div>
+      <div class="radio-item" onclick="radioSelect('resType','hotel',this);showResBranch('hotel')"><div class="radio-dot"><div class="radio-inner"></div></div>숙박시설 (호텔·모텔·여관)</div>
+      <div class="radio-item" onclick="radioSelect('resType','training',this);showResBranch('training')"><div class="radio-dot"><div class="radio-inner"></div></div>수련시설</div>
+    </div>
+
+    <div class="branch-box" id="branch_apartment">
+      <div style="font-size:.8rem;font-weight:700;color:var(--text);margin-bottom:12px">동별 세부현황</div>
+      <div class="table-wrap">
+        <table class="dyn-table" id="aptTable">
+          <thead><tr><th>동 명칭</th><th>세대수</th><th>거주인원</th><th>지상층수</th><th>지하층수</th><th>계단수</th><th>승강기수</th><th></th></tr></thead>
+          <tbody id="aptBody"></tbody>
+        </table>
+      </div>
+      <button class="btn-add-row" onclick="addRow('apt')">+ 행 추가</button>
+    </div>
+
+    <div class="branch-box" id="branch_hotel">
+      <div style="font-size:.8rem;font-weight:700;color:var(--text);margin-bottom:12px">층별 객실 현황</div>
+      <div class="table-wrap">
+        <table class="dyn-table" id="hotelTable">
+          <thead><tr><th>층</th><th>객실수</th><th>최대수용인원</th><th>비고</th><th></th></tr></thead>
+          <tbody id="hotelBody"></tbody>
+        </table>
+      </div>
+      <button class="btn-add-row" onclick="addRow('hotel')">+ 행 추가</button>
+      <div class="form-row" style="margin-top:14px">
+        <div class="form-group">
+          <label class="form-label">총 객실수</label>
+          <div class="input-unit"><input class="form-input" id="f_totalRooms" type="number" placeholder="0"><span class="unit-label">실</span></div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">피난약자 (노인·장애인 등)</label>
+          <div class="input-unit"><input class="form-input" id="f_weakPerson" type="number" placeholder="0"><span class="unit-label">명</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="branch-box" id="branch_training">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">수용인원</label>
+          <div class="input-unit"><input class="form-input" id="f_trainCap" type="number" placeholder="0"><span class="unit-label">명</span></div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">상주 인원</label>
+          <div class="input-unit"><input class="form-input" id="f_trainStaff" type="number" placeholder="0"><span class="unit-label">명</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="form-card" id="weakCard">
+    <div class="form-card-title">♿ 피난약자 현황 (서식 1.9)</div>
+    <div class="table-wrap">
+      <table class="dyn-table" id="weakTable">
+        <thead><tr><th>거주위치</th><th>성명</th><th>유형</th><th>피난보조자</th><th>연락처</th><th></th></tr></thead>
+        <tbody id="weakBody"></tbody>
+      </table>
+    </div>
+    <button class="btn-add-row" onclick="addRow('weak')">+ 행 추가</button>
+  </div>`;
+}
+
+function buildS1b_industrial() {
+  return `
+  <div class="panel-header">
+    <div class="panel-tag">서식 1.2 — 산업·창고 전용</div>
+    <div class="panel-title">저장물품 및 작업 공정 현황</div>
+    <div class="panel-desc">창고·공장에서 취급·저장하는 물품과 주요 작업 공정을 입력하세요.</div>
+  </div>
+  <div class="form-card">
+    <div class="form-card-title">🏭 시설 유형</div>
+    <div class="form-group">
+      <label class="form-label">시설 구분</label>
+      <div class="radio-group" id="rg_indType">
+        <div class="radio-item" onclick="radioSelect('indType','warehouse',this)"><div class="radio-dot"><div class="radio-inner"></div></div>창고시설</div>
+        <div class="radio-item" onclick="radioSelect('indType','factory',this)"><div class="radio-dot"><div class="radio-inner"></div></div>공장·제조시설</div>
+        <div class="radio-item" onclick="radioSelect('indType','logistics',this)"><div class="radio-dot"><div class="radio-inner"></div></div>물류센터</div>
+      </div>
+    </div>
+  </div>
+  <div class="form-card">
+    <div class="form-card-title">📦 저장·취급 물품 현황</div>
+    <div class="table-wrap">
+      <table class="dyn-table" id="goodsTable">
+        <thead><tr><th>물품명</th><th>저장위치(층/구역)</th><th>저장량</th><th>단위</th><th>위험물 여부</th><th></th></tr></thead>
+        <tbody id="goodsBody"></tbody>
+      </table>
+    </div>
+    <button class="btn-add-row" onclick="addRow('goods')">+ 행 추가</button>
+  </div>
+  <div class="form-card">
+    <div class="form-card-title">⚙️ 주요 작업 공정 현황</div>
+    <div class="table-wrap">
+      <table class="dyn-table" id="processTable">
+        <thead><tr><th>공정명</th><th>작업위치</th><th>주요 가연물</th><th>화기 사용</th><th>작업인원</th><th></th></tr></thead>
+        <tbody id="processBody"></tbody>
+      </table>
+    </div>
+    <button class="btn-add-row" onclick="addRow('process')">+ 행 추가</button>
+  </div>`;
+}
+
+// ── S2: 소방시설 현황 ──────────────────────────────────────
+function buildS2() {
+  const groups = [
+    { title:'소화설비', items:['소화기구','옥내소화전설비','스프링클러설비','간이스프링클러설비','화재조기진압용 스프링클러','물분무 등 소화설비','포소화설비','이산화탄소소화설비','할론소화설비','할로겐화합물 및 불활성기체소화설비','미분무소화설비','강화액소화설비','분말소화설비'] },
+    { title:'경보설비', items:['자동화재탐지설비','비상경보설비','단독경보형감지기','시각경보기','비상방송설비','자동화재속보설비','통합감시시설','누전경보기','가스누설경보기'] },
+    { title:'피난구조설비', items:['피난기구','인명구조기구','유도등','비상조명등','휴대용비상조명등'] },
+    { title:'소화용수설비', items:['상수도소화용수설비','소화수조·저수조'] },
+    { title:'소화활동설비', items:['제연설비','연결송수관설비','연결살수설비','비상콘센트설비','무선통신보조설비','연소방지설비'] },
+  ];
+  return `
+  <div class="panel-header">
+    <div class="panel-tag">서식 1.4</div>
+    <div class="panel-title">소방시설 현황</div>
+    <div class="panel-desc">건물에 설치된 소방시설을 모두 선택하세요. 최근 소방점검표를 참고하면 정확합니다.</div>
+  </div>
+  ${groups.map(g => `
+  <div class="form-card">
+    <div class="form-card-title">${g.title}</div>
+    <div class="check-grid">
+      ${g.items.map(item => `
+      <div class="check-item" onclick="toggleCheck(this,'equip_${item}')">
+        <div class="check-box"><svg class="check-svg" width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1.5,6 4.5,9.5 10.5,2.5"/></svg></div>
+        ${item}
+      </div>`).join('')}
+    </div>
+  </div>`).join('')}`;
+}
+
+// ── S3: 피난·방화시설 ─────────────────────────────────────
+function buildS3() {
+  return `
+  <div class="panel-header">
+    <div class="panel-tag">서식 1.5</div>
+    <div class="panel-title">피난·방화시설 현황</div>
+    <div class="panel-desc">계단 종류, 방화구획, 제연 방식, 방염 적용 현황을 체크하세요.</div>
+  </div>
+  <div class="form-card">
+    <div class="form-card-title">계단</div>
+    <div class="check-grid">
+      ${['직통계단','피난계단','특별피난계단','옥외계단','대피공간','경량칸막이','피난안전구역','옥상광장'].map(i=>`
+      <div class="check-item" onclick="toggleCheck(this,'stair_${i}')"><div class="check-box"><svg class="check-svg" width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1.5,6 4.5,9.5 10.5,2.5"/></svg></div>${i}</div>`).join('')}
+    </div>
+  </div>
+  <div class="form-card">
+    <div class="form-card-title">방화구획</div>
+    <div class="check-grid">
+      ${['방화문 (갑종)','방화문 (을종)','방화셔터','방화댐퍼','방화벽'].map(i=>`
+      <div class="check-item" onclick="toggleCheck(this,'fire_${i}')"><div class="check-box"><svg class="check-svg" width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1.5,6 4.5,9.5 10.5,2.5"/></svg></div>${i}</div>`).join('')}
+    </div>
+  </div>
+  <div class="form-card">
+    <div class="form-card-title">제연</div>
+    <div class="check-grid">
+      ${['자연제연','기계제연(거실)','기계제연(부속실)','공동제연','제연경계벽'].map(i=>`
+      <div class="check-item" onclick="toggleCheck(this,'smoke_${i}')"><div class="check-box"><svg class="check-svg" width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1.5,6 4.5,9.5 10.5,2.5"/></svg></div>${i}</div>`).join('')}
+    </div>
+  </div>
+  <div class="form-card">
+    <div class="form-card-title">방염</div>
+    <div class="form-group">
+      <label class="form-label">방염 적용 현황</label>
+      <div class="radio-group" id="rg_flame">
+        <div class="radio-item" onclick="radioSelect('flame','yes',this)"><div class="radio-dot"><div class="radio-inner"></div></div>방염 적용</div>
+        <div class="radio-item" onclick="radioSelect('flame','no',this)"><div class="radio-dot"><div class="radio-inner"></div></div>미적용</div>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">방염 대상물 <small>해당시</small></label>
+      <input class="form-input" id="f_flameItems" type="text" placeholder="예) 커튼, 카펫, 무대막 등">
+    </div>
+  </div>
+  <div class="form-card">
+    <div class="form-card-title">👥 피난인원 현황 <small style="font-weight:400;color:var(--sub)">(서식 3.3)</small></div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">거주인원</label>
+        <div class="input-unit"><input class="form-input" id="f_residents" type="number" placeholder="0"><span class="unit-label">명</span></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">근무인원</label>
+        <div class="input-unit"><input class="form-input" id="f_workers" type="number" placeholder="0"><span class="unit-label">명</span></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">방문인원</label>
+        <div class="input-unit"><input class="form-input" id="f_visitors" type="number" placeholder="0"><span class="unit-label">명</span></div>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">피난약자 유형 <small>해당 항목 모두 선택</small></label>
+      <div class="check-grid">
+        ${['노인','어린이','영유아','임산부','장애인','기타'].map(i=>`
+        <div class="check-item" onclick="toggleCheck(this,'weak_${i}')"><div class="check-box"><svg class="check-svg" width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1.5,6 4.5,9.5 10.5,2.5"/></svg></div>${i}</div>`).join('')}
+      </div>
+    </div>
+  </div>
+  <div class="form-card">
+    <div class="form-card-title">🧑‍🦽 피난약자 인원수 <small style="font-weight:400;color:var(--sub)">(서식 3.5)</small></div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">노인</label>
+        <div class="input-unit"><input class="form-input" id="f_weakElderly" type="number" placeholder="0"><span class="unit-label">명</span></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">어린이</label>
+        <div class="input-unit"><input class="form-input" id="f_weakChildren" type="number" placeholder="0"><span class="unit-label">명</span></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">영유아</label>
+        <div class="input-unit"><input class="form-input" id="f_weakInfant" type="number" placeholder="0"><span class="unit-label">명</span></div>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">임산부</label>
+        <div class="input-unit"><input class="form-input" id="f_weakPregnant" type="number" placeholder="0"><span class="unit-label">명</span></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">장애인</label>
+        <div class="input-unit"><input class="form-input" id="f_weakDisabled" type="number" placeholder="0"><span class="unit-label">명</span></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">기타</label>
+        <div class="input-unit"><input class="form-input" id="f_weakOther" type="number" placeholder="0"><span class="unit-label">명</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="form-card">
+    <div class="form-card-title">🚪 피난시설 세부현황 <small style="font-weight:400;color:var(--sub)">(서식 3.2)</small></div>
+    <div class="panel-desc" style="margin-bottom:10px">유형: <b>피난시설</b>(계단·피난구·피난통로 등) / <b>피난구조설비</b>(완강기·공기호흡기 등) / <b>방화시설</b>(방화문·셔터 등)</div>
+    <div class="table-wrap">
+      <table class="dyn-table" id="evacFacilityTable">
+        <thead><tr><th>동</th><th>층</th><th>유형</th><th>세부명칭</th><th>위치</th><th>개수</th><th></th></tr></thead>
+        <tbody id="evacFacilityBody"></tbody>
+      </table>
+    </div>
+    <button class="btn-add-row" onclick="addRow('evacFacility')">+ 행 추가</button>
+  </div>
+  <div class="form-card">
+    <div class="form-card-title">🧯 피난관련 기구 현황 <small style="font-weight:400;color:var(--sub)">(서식 3.6)</small></div>
+    <div class="table-wrap">
+      <table class="dyn-table" id="evacEquipTable">
+        <thead><tr><th>기구명</th><th>수량(개)</th><th>설치위치</th><th>사용방법 요약</th><th>비고</th><th></th></tr></thead>
+        <tbody id="evacEquipBody"></tbody>
+      </table>
+    </div>
+    <button class="btn-add-row" onclick="addRow('evacEquip')">+ 행 추가</button>
+  </div>`;
+}
+
+// ── S4: 기타시설 ──────────────────────────────────────────
+function buildS4() {
+  return `
+  <div class="panel-header">
+    <div class="panel-tag">서식 1.6</div>
+    <div class="panel-title">기타시설 현황</div>
+    <div class="panel-desc">전기·가스·위험물·흡연장·전기차충전소 현황을 입력하세요.</div>
+  </div>
+  <div class="form-card">
+    <div class="form-card-title">⚡ 전기</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">수전용량</label>
+        <div class="input-unit"><input class="form-input" id="f_elecKva" type="number" placeholder="0"><span class="unit-label">kVA</span></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">비상발전기</label>
+        <select class="form-input" id="f_generator">
+          <option value="">선택</option><option>없음</option><option>있음 (경유)</option><option>있음 (LNG)</option><option>있음 (기타)</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">발전기 용량 <small>있을 경우</small></label>
+        <div class="input-unit"><input class="form-input" id="f_genKva" type="number" placeholder="0"><span class="unit-label">kVA</span></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">전기실 위치</label>
+        <input class="form-input" id="f_elecRoom" type="text" placeholder="예) 지하1층">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">전기차 충전소</label>
+      <div class="radio-group" id="rg_ev">
+        <div class="radio-item" onclick="radioSelect('ev','no',this)"><div class="radio-dot"><div class="radio-inner"></div></div>없음</div>
+        <div class="radio-item" onclick="radioSelect('ev','yes',this)"><div class="radio-dot"><div class="radio-inner"></div></div>있음</div>
+      </div>
+    </div>
+  </div>
+  <div class="form-card">
+    <div class="form-card-title">🔥 가스 <small style="font-weight:400;color:var(--sub)">(서식 1.6.1)</small></div>
+    <div class="form-group">
+      <label class="form-label">가스 사용 여부</label>
+      <div class="radio-group" id="rg_gas">
+        <div class="radio-item" onclick="radioSelect('gas','no',this)"><div class="radio-dot"><div class="radio-inner"></div></div>없음</div>
+        <div class="radio-item" onclick="radioSelect('gas','yes',this)"><div class="radio-dot"><div class="radio-inner"></div></div>있음</div>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="dyn-table" id="gasLineTable">
+        <thead><tr><th>가스종류</th><th>사용위치</th><th>용도</th><th>정압기 위치</th><th>차단기구(유/무)</th><th>차단기 위치</th><th></th></tr></thead>
+        <tbody id="gasLineBody"></tbody>
+      </table>
+    </div>
+    <button class="btn-add-row" onclick="addRow('gasLine')">+ 행 추가</button>
+  </div>
+  <div class="form-card">
+    <div class="form-card-title">☢️ 위험물</div>
+    <div class="form-group">
+      <label class="form-label">위험물 취급 여부</label>
+      <div class="radio-group" id="rg_hazmat">
+        <div class="radio-item" onclick="radioSelect('hazmat','no',this)"><div class="radio-dot"><div class="radio-inner"></div></div>없음</div>
+        <div class="radio-item" onclick="radioSelect('hazmat','yes',this)"><div class="radio-dot"><div class="radio-inner"></div></div>있음</div>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">위험물 종류 및 수량 <small>해당시</small></label>
+      <input class="form-input" id="f_hazmatDetail" type="text" placeholder="예) 제4류 제1석유류 200L">
+    </div>
+  </div>
+  <div class="form-card">
+    <div class="form-card-title">🚬 흡연장</div>
+    <div class="form-group">
+      <label class="form-label">흡연장 설치 여부</label>
+      <div class="radio-group" id="rg_smoke">
+        <div class="radio-item" onclick="radioSelect('smoke','no',this)"><div class="radio-dot"><div class="radio-inner"></div></div>없음</div>
+        <div class="radio-item" onclick="radioSelect('smoke','yes',this)"><div class="radio-dot"><div class="radio-inner"></div></div>있음</div>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">흡연장 위치 <small>해당시</small></label>
+      <input class="form-input" id="f_smokeLoc" type="text" placeholder="예) 옥외 1층 후면">
+    </div>
+  </div>`;
+}
+
+// ── S5: 소방안전관리자 ────────────────────────────────────
+function buildS5() {
+  return `
+  <div class="panel-header">
+    <div class="panel-tag">서식 1.7</div>
+    <div class="panel-title">소방안전관리자 정보</div>
+    <div class="panel-desc">선임된 소방안전관리자 및 대리자 정보를 입력하세요.</div>
+  </div>
+  <div class="form-card">
+    <div class="form-card-title">👤 소방안전관리자</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">성명</label>
+        <input class="form-input" id="f_mgrName" type="text" placeholder="홍길동">
+      </div>
+      <div class="form-group">
+        <label class="form-label">직위·직책</label>
+        <input class="form-input" id="f_mgrTitle" type="text" placeholder="예) 시설팀장">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">연락처 (사무실)</label>
+        <input class="form-input" id="f_mgrTel" type="tel" placeholder="02-0000-0000">
+      </div>
+      <div class="form-group">
+        <label class="form-label">연락처 (개인)</label>
+        <input class="form-input" id="f_mgrCell" type="tel" placeholder="010-0000-0000">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">자격 구분</label>
+        <select class="form-input" id="f_mgrGrade">
+          <option value="">선택</option>
+          <option>특급</option><option>1급</option><option>2급</option><option>3급</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">선임일자</label>
+        <input class="form-input" id="f_mgrDate" type="date">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">자격증 번호</label>
+      <input class="form-input" id="f_mgrLicense" type="text" placeholder="예) 제2023-01-000000호">
+    </div>
+  </div>
+  <div class="form-card">
+    <div class="form-card-title">🏢 소방안전관리 업무대행 <small style="font-weight:400;color:var(--sub)">(서식 1.8)</small></div>
+    <div class="form-group">
+      <label class="form-label">업무대행 여부</label>
+      <div class="radio-group" id="rg_delegation">
+        <div class="radio-item" onclick="radioSelect('delegation','no',this)"><div class="radio-dot"><div class="radio-inner"></div></div>해당없음</div>
+        <div class="radio-item" onclick="radioSelect('delegation','yes',this)"><div class="radio-dot"><div class="radio-inner"></div></div>해당</div>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">대행 등급 <small>해당시</small></label>
+        <select class="form-input" id="f_delegationGrade">
+          <option value="">선택</option>
+          <option>1급</option><option>2급</option><option>3급</option><option>공공기관</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">대행 업체명 <small>해당시</small></label>
+        <input class="form-input" id="f_delegationFirm" type="text" placeholder="예) (주)한국소방안전관리">
+      </div>
+    </div>
+  </div>
+  <div class="form-card">
+    <div class="form-card-title">👥 소방안전관리 대리자 <small style="font-weight:400;text-transform:none;letter-spacing:0">선임 시 입력</small></div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">성명</label>
+        <input class="form-input" id="f_deputyName" type="text" placeholder="홍길동">
+      </div>
+      <div class="form-group">
+        <label class="form-label">직위·직책</label>
+        <input class="form-input" id="f_deputyTitle" type="text" placeholder="예) 시설팀원">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">연락처</label>
+        <input class="form-input" id="f_deputyCell" type="tel" placeholder="010-0000-0000">
+      </div>
+      <div class="form-group">
+        <label class="form-label">대리자 지정일</label>
+        <input class="form-input" id="f_deputyDate" type="date">
+      </div>
+    </div>
+  </div>`;
+}
+
+// ── S6: 자위소방대 ────────────────────────────────────────
+function buildS6() {
+  return `
+  <div class="panel-header">
+    <div class="panel-tag">서식 2.1~2.3</div>
+    <div class="panel-title">자위소방대 편성</div>
+    <div class="panel-desc">총 상시인원을 입력하면 적합한 편성유형이 자동으로 추천됩니다.</div>
+  </div>
+  <div class="form-card">
+    <div class="form-card-title">📊 편성 유형 결정</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">총 상시인원</label>
+        <div class="input-unit"><input class="form-input" id="f_totalStaff" type="number" placeholder="0" oninput="calcType()"><span class="unit-label">명</span></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">추천 편성유형</label>
+        <div style="padding:11px 13px;border:1.5px solid var(--border);border-radius:var(--radius);font-size:.88rem;background:var(--bg);font-weight:600;color:var(--primary)" id="typeRecommend">인원 입력 후 자동 결정</div>
+      </div>
+    </div>
+    <div id="typeDesc" style="font-size:.78rem;color:var(--sub);padding:10px 14px;background:rgba(49,130,246,.04);border-radius:9px;border:1px solid rgba(49,130,246,.12);display:none"></div>
+  </div>
+  <div class="form-card">
+    <div class="form-card-title">🧑‍🚒 대장 및 부대장</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">자위소방대장 (성명)</label>
+        <input class="form-input" id="f_brigadeChief" type="text" placeholder="성명">
+      </div>
+      <div class="form-group">
+        <label class="form-label">연락처</label>
+        <input class="form-input" id="f_brigadeChiefTel" type="tel" placeholder="010-0000-0000">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">부대장 (성명)</label>
+        <input class="form-input" id="f_brigadeVice" type="text" placeholder="성명">
+      </div>
+      <div class="form-group">
+        <label class="form-label">연락처</label>
+        <input class="form-input" id="f_brigadeViceTel" type="tel" placeholder="010-0000-0000">
+      </div>
+    </div>
+  </div>
+  <div class="form-card">
+    <div class="form-card-title">🧯 임무반별 편성</div>
+    <div class="table-wrap">
+      <table class="dyn-table" id="brigadeTable">
+        <thead><tr><th>임무반</th><th>반장 성명</th><th>반장 연락처</th><th>편성인원</th><th>주요임무</th><th></th></tr></thead>
+        <tbody id="brigadeBody">
+          <tr>
+            <td><input type="text" value="소화반" placeholder="반명"></td>
+            <td><input type="text" placeholder="성명"></td>
+            <td><input type="tel" placeholder="010-0000-0000"></td>
+            <td><input type="number" placeholder="0"></td>
+            <td><input type="text" value="초기진화, 소화기·소화전 조작"></td>
+            <td class="del-col"><button class="btn-del-row" onclick="delRow(this)">✕</button></td>
+          </tr>
+          <tr>
+            <td><input type="text" value="통보반" placeholder="반명"></td>
+            <td><input type="text" placeholder="성명"></td>
+            <td><input type="tel" placeholder="010-0000-0000"></td>
+            <td><input type="number" placeholder="0"></td>
+            <td><input type="text" value="119신고, 관계기관 연락, 원내 방송"></td>
+            <td class="del-col"><button class="btn-del-row" onclick="delRow(this)">✕</button></td>
+          </tr>
+          <tr>
+            <td><input type="text" value="피난유도반" placeholder="반명"></td>
+            <td><input type="text" placeholder="성명"></td>
+            <td><input type="tel" placeholder="010-0000-0000"></td>
+            <td><input type="number" placeholder="0"></td>
+            <td><input type="text" value="재실자 피난유도, 피난약자 보조"></td>
+            <td class="del-col"><button class="btn-del-row" onclick="delRow(this)">✕</button></td>
+          </tr>
+          <tr>
+            <td><input type="text" value="대피지원반" placeholder="반명"></td>
+            <td><input type="text" placeholder="성명"></td>
+            <td><input type="tel" placeholder="010-0000-0000"></td>
+            <td><input type="number" placeholder="0"></td>
+            <td><input type="text" value="소방대 유도, 현장통제, 응급처치"></td>
+            <td class="del-col"><button class="btn-del-row" onclick="delRow(this)">✕</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <button class="btn-add-row" onclick="addRow('brigade')">+ 행 추가</button>
+  </div>
+  <div class="form-card">
+    <div class="form-card-title">🧑‍🦽 피난보조자 비상연락망 <small style="font-weight:400;color:var(--sub)">(서식 3.7)</small></div>
+    <div class="panel-desc" style="margin-bottom:10px">피난약자(노인·장애인·영유아 등)를 보조할 담당자를 지정하세요.</div>
+    <div class="table-wrap">
+      <table class="dyn-table" id="evacHelperTable">
+        <thead><tr><th>유형(노인/장애인 등)</th><th>소속·거주위치</th><th>근무위치</th><th>보조자 성명</th><th>보조자 연락처</th><th></th></tr></thead>
+        <tbody id="evacHelperBody"></tbody>
+      </table>
+    </div>
+    <button class="btn-add-row" onclick="addRow('evacHelper')">+ 행 추가</button>
+  </div>
+  <div class="form-card">
+    <div class="form-card-title">🗺️ 피난경로 및 집결지 <small style="font-weight:400;color:var(--sub)">(서식 3.4)</small></div>
+    <div class="panel-desc" style="margin-bottom:10px">동·층별 피난경로와 집결지를 입력하세요.</div>
+    <div class="table-wrap">
+      <table class="dyn-table" id="evacRouteTable">
+        <thead><tr><th>동</th><th>층</th><th>피난경로(이동 방향)</th><th>집결지</th><th>피난유도자</th><th>비고</th><th></th></tr></thead>
+        <tbody id="evacRouteBody"></tbody>
+      </table>
+    </div>
+    <button class="btn-add-row" onclick="addRow('evacRoute')">+ 행 추가</button>
+  </div>`;
+}
+
+// ── S7: 훈련·점검 계획 ───────────────────────────────────
+function buildS7() {
+  const months = ['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'];
+  return `
+  <div class="panel-header">
+    <div class="panel-tag">서식 1.10~1.12</div>
+    <div class="panel-title">훈련·점검 계획</div>
+    <div class="panel-desc">연간 소방훈련 일정, 소방시설 점검 계획, 화기취급 담당자를 입력하세요.</div>
+  </div>
+  <div class="form-card">
+    <div class="form-card-title">🏃 소방훈련 계획 (서식 1.10)</div>
+    <div class="form-group">
+      <label class="form-label">연간 훈련 실시 월 <small>중복선택 가능</small></label>
+      <div class="check-grid" style="grid-template-columns:repeat(6,1fr)">
+        ${months.map(m=>`<div class="check-item" onclick="toggleCheck(this,'drill_${m}')"><div class="check-box"><svg class="check-svg" width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1.5,6 4.5,9.5 10.5,2.5"/></svg></div>${m}</div>`).join('')}
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">훈련 종류</label>
+        <select class="form-input" id="f_drillType">
+          <option>합동소방훈련</option><option>자체소방훈련</option><option>합동+자체 혼합</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">연간 훈련 횟수</label>
+        <div class="input-unit"><input class="form-input" id="f_drillCnt" type="number" placeholder="2" value="2"><span class="unit-label">회</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="form-card">
+    <div class="form-card-title">📋 훈련 세부계획 <small style="font-weight:400;color:var(--sub)">(서식 2.12 — 대표 훈련 1회 기준)</small></div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">훈련 일시</label>
+        <input class="form-input" id="f_drillDate" type="text" placeholder="예) 2025-04-15 10:00">
+      </div>
+      <div class="form-group">
+        <label class="form-label">훈련 장소</label>
+        <input class="form-input" id="f_drillVenue" type="text" placeholder="예) 건물 앞 광장">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">훈련 대상</label>
+      <div class="check-grid">
+        ${['자위소방대','근무자','거주자'].map(i=>`
+        <div class="check-item" onclick="toggleCheck(this,'drillTarget_${i}')"><div class="check-box"><svg class="check-svg" width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1.5,6 4.5,9.5 10.5,2.5"/></svg></div>${i}</div>`).join('')}
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">훈련 종류</label>
+      <div class="check-grid">
+        ${['기본훈련','부분기능훈련','종합훈련','강의식','세미나워크샵'].map(i=>`
+        <div class="check-item" onclick="toggleCheck(this,'drillKind_${i}')"><div class="check-box"><svg class="check-svg" width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1.5,6 4.5,9.5 10.5,2.5"/></svg></div>${i}</div>`).join('')}
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">훈련 형태</label>
+      <div class="check-grid">
+        ${['자체훈련','합동훈련'].map(i=>`
+        <div class="check-item" onclick="toggleCheck(this,'drillForm_${i}')"><div class="check-box"><svg class="check-svg" width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1.5,6 4.5,9.5 10.5,2.5"/></svg></div>${i}</div>`).join('')}
+      </div>
+    </div>
+  </div>
+  <div class="form-card">
+    <div class="form-card-title">🔍 소방시설 점검 계획 (서식 1.11)</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">작동기능점검 시기</label>
+        <input class="form-input" id="f_inspCheck" type="text" placeholder="예) 매년 6월, 12월">
+      </div>
+      <div class="form-group">
+        <label class="form-label">종합정밀점검 시기 <small>해당시</small></label>
+        <input class="form-input" id="f_inspFull" type="text" placeholder="예) 매년 4월">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">점검 업체명</label>
+        <input class="form-input" id="f_inspFirm" type="text" placeholder="예) (주)안전점검">
+      </div>
+      <div class="form-group">
+        <label class="form-label">점검 업체 연락처</label>
+        <input class="form-input" id="f_inspTel" type="tel" placeholder="02-0000-0000">
+      </div>
+    </div>
+  </div>
+  <div class="form-card">
+    <div class="form-card-title">🔥 화기취급 담당자 (서식 1.12)</div>
+    <div class="form-group">
+      <label class="form-label">화기취급 감독자</label>
+    </div>
+    <div class="table-wrap">
+      <table class="dyn-table" id="fireWorkTable">
+        <thead><tr><th>성명</th><th>직위</th><th>담당구역</th><th>연락처</th><th></th></tr></thead>
+        <tbody id="fireWorkBody">
+          <tr>
+            <td><input type="text" placeholder="성명"></td>
+            <td><input type="text" placeholder="직위"></td>
+            <td><input type="text" placeholder="담당구역"></td>
+            <td><input type="tel" placeholder="010-0000-0000"></td>
+            <td class="del-col"><button class="btn-del-row" onclick="delRow(this)">✕</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <button class="btn-add-row" onclick="addRow('fireWork')">+ 행 추가</button>
+  </div>`;
+}
+
+// ── 유틸 함수들 ────────────────────────────────────────────
+function esc(s){ return String(s).replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
+
+function toggleCheck(el, key) {
+  el.classList.toggle('on');
+  saveField(key, el.classList.contains('on'));
+  showToast();
+}
+
+function radioSelect(group, val, el) {
+  document.querySelectorAll(`#rg_${group} .radio-item`).forEach(x => x.classList.remove('on'));
+  el.classList.add('on');
+  saveField('radio_' + group, val);
+  showToast();
+}
+
+function saveField(key, val) {
+  const d = JSON.parse(sessionStorage.getItem('formData') || '{}');
+  d[key] = val;
+  sessionStorage.setItem('formData', JSON.stringify(d));
+  backupToLocal();
+}
+
+function showToast() {
+  const t = document.getElementById('toast');
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 1500);
+}
+
+function bindAutoSave() {
+  document.querySelectorAll('.form-input').forEach(el => {
+    el.addEventListener('change', () => {
+      saveCurrentData();
+      showToast();
+    });
+  });
+}
+
+function saveCurrentData() {
+  const d = JSON.parse(sessionStorage.getItem('formData') || '{}');
+  document.querySelectorAll('.form-input[id]').forEach(el => {
+    d[el.id] = el.value;
+  });
+  document.querySelectorAll('.check-item[class*=" on"],.check-item.on').forEach(el => {
+    const key = el.getAttribute('onclick')?.match(/'([^']+)'/)?.[1];
+    if (key) d[key] = true;
+  });
+  // 동적 테이블 저장
+  const tables = {};
+  Object.keys(ROW_TEMPLATES).forEach(key => {
+    const tbody = document.getElementById(key + 'Body');
+    if (!tbody) return;
+    const rows = [];
+    tbody.querySelectorAll('tr').forEach(tr => {
+      const vals = Array.from(tr.querySelectorAll('input')).map(i => i.value);
+      if (vals.some(v => v.trim())) rows.push(vals);
+    });
+    if (rows.length) tables[key] = rows;
+  });
+  d._tables = tables;
+  sessionStorage.setItem('formData', JSON.stringify(d));
+  backupToLocal();
+}
+
+function restoreFormData() {
+  const d = JSON.parse(sessionStorage.getItem('formData') || '{}');
+  Object.entries(d).forEach(([k, v]) => {
+    const el = document.getElementById(k);
+    if (el) el.value = v;
+    // check items
+    if (typeof v === 'boolean' && v) {
+      document.querySelectorAll('.check-item').forEach(ci => {
+        const key = ci.getAttribute('onclick')?.match(/'([^']+)'/)?.[1];
+        if (key === k) ci.classList.add('on');
+      });
+    }
+    // radio
+    if (k.startsWith('radio_')) {
+      const group = k.replace('radio_', '');
+      document.querySelectorAll(`#rg_${group} .radio-item`).forEach(ri => {
+        const rval = ri.getAttribute('onclick')?.match(/radioSelect\('[^']+','([^']+)'/)?.[1];
+        if (rval === v) ri.classList.add('on');
+      });
+    }
+  });
+  // 동적 테이블 복원
+  if (d._tables) {
+    Object.entries(d._tables).forEach(([key, rows]) => {
+      const tbody = document.getElementById(key + 'Body');
+      if (!tbody) return;
+      tbody.innerHTML = '';
+      const cols = ROW_TEMPLATES[key] || [];
+      rows.forEach(rowData => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = cols.map((c, i) => `<td><input type="text" placeholder="${c}" value="${(rowData[i]||'').replace(/"/g,'&quot;')}"></td>`).join('') +
+          `<td class="del-col"><button class="btn-del-row" onclick="delRow(this)">✕</button></td>`;
+        tbody.appendChild(tr);
+      });
+    });
+  }
+}
+
+// 동적 행 추가/삭제
+const ROW_TEMPLATES = {
+  tenant:      ['동','층','명칭/용도','면적(㎡)','평일주간','평일야간','휴일주간','휴일야간','관리주체(입주사)','담당자','연락처','다중이용업(Y/N)'],
+  floor:       ['층','용도·업종','업체명','영업시간','수용인원','다중이용업(Y/N)'],
+  multi:       ['위치','사업장명','업종','영업시간','수용인원','안전시설 완비증명'],
+  apt:         ['동 명칭','세대수','거주인원','지상층수','지하층수','계단수','승강기수'],
+  hotel:       ['층','객실수','최대수용인원','비고'],
+  weak:        ['거주위치','성명','유형(노인/장애인/영유아 등)','피난보조자','연락처'],
+  brigade:     ['임무반','반장 성명','반장 연락처','편성인원','주요임무'],
+  fireWork:    ['성명','직위','담당구역','연락처'],
+  goods:       ['물품명','저장위치(층/구역)','저장량','단위','위험물 여부(Y/N)'],
+  process:     ['공정명','작업위치','주요 가연물','화기 사용(Y/N)','작업인원'],
+  evacFacility:['동','층','유형(피난시설/피난구조설비/방화시설)','세부명칭','위치','개수'],
+  evacEquip:   ['기구명','수량(개)','설치위치','사용방법 요약','비고'],
+  evacHelper:  ['유형(노인/장애인/영유아 등)','소속·거주위치','근무위치','보조자 성명','보조자 연락처'],
+  evacRoute:   ['동','층','피난경로(이동 방향)','집결지','피난유도자','비고'],
+  gasLine:     ['가스종류','사용위치','용도','정압기 위치','차단기구(유/무)','차단기 위치'],
+};
+
+function addRow(tableKey) {
+  const tbody = document.getElementById(tableKey + 'Body');
+  if (!tbody) return;
+  const cols = ROW_TEMPLATES[tableKey] || [];
+  const tr = document.createElement('tr');
+  tr.innerHTML = cols.map(c=>`<td><input type="text" placeholder="${c}"></td>`).join('') +
+    `<td class="del-col"><button class="btn-del-row" onclick="delRow(this)">✕</button></td>`;
+  tbody.appendChild(tr);
+}
+
+function delRow(btn) {
+  btn.closest('tr').remove();
+}
+
+function showResBranch(type) {
+  ['apartment','hotel','training'].forEach(t => {
+    const el = document.getElementById('branch_' + t);
+    if (el) el.classList.toggle('show', t === type);
+  });
+  saveField('radio_resType', type);
+}
+
+function initS1b() {
+  const d = JSON.parse(sessionStorage.getItem('formData') || '{}');
+  const resType = d['radio_resType'];
+  if (resType) showResBranch(resType);
+}
+
+function calcType() {
+  const n = parseInt(document.getElementById('f_totalStaff')?.value) || 0;
+  const el = document.getElementById('typeRecommend');
+  const desc = document.getElementById('typeDesc');
+  if (!el) return;
+  if (n === 0) { el.textContent = '인원 입력 후 자동 결정'; desc.style.display='none'; return; }
+  if (n >= 200) {
+    el.textContent = 'Type-Ⅰ (대규모)';
+    desc.textContent = '200명 이상: 대장 + 부대장 + 소화반·통보반·피난유도반·대피지원반·비상구조대 등 5개 이상 임무반 편성 권고';
+  } else if (n >= 50) {
+    el.textContent = 'Type-Ⅱ (중규모)';
+    desc.textContent = '50명 이상 200명 미만: 대장 + 소화반·통보반·피난유도반·대피지원반 4개 임무반 편성';
+  } else {
+    el.textContent = 'Type-Ⅲ (소규모)';
+    desc.textContent = '50명 미만: 대장 + 소화·통보·피난유도 통합 2개 반 편성 가능';
+  }
+  desc.style.display = 'block';
+}
+
+function initS6() {
+  const d = JSON.parse(sessionStorage.getItem('formData') || '{}');
+  if (d['f_totalStaff']) calcType();
+}
+
+function finish() {
+  saveCurrentData();
+  location.href = 'step-complete.html';
+}
+
+// ── 초기화 ─────────────────────────────────────────────────
+renderNav();
+renderSection(0);
+if (_restoredFromBackup) {
+  setTimeout(() => {
+    const t = document.getElementById('toast');
+    t.textContent = '이전 입력값 복원됨 ✓';
+    t.classList.add('show');
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => { t.classList.remove('show'); t.textContent = '저장됨 ✓'; }, 2200);
+  }, 300);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>소방계획서 PDF 생성</title>
+<style>
+  body{margin:0;font-family:'Malgun Gothic',sans-serif;background:#e8ecf1;display:flex;flex-direction:column;height:100vh}
+  header{background:#fff;border-bottom:1px solid #d5dbe3;padding:12px 20px;display:flex;align-items:center;gap:12px}
+  header h1{font-size:15px;margin:0;flex:1}
+  button{padding:9px 18px;border:none;border-radius:8px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer}
+  #btnDown{background:#3182F6;color:#fff}
+  #btnDown:disabled{background:#b9c6d8;cursor:default}
+  #status{font-size:12px;color:#667}
+  #view{flex:1;overflow:auto;padding:20px 0;display:flex;flex-direction:column;align-items:center;gap:16px}
+  #view canvas{box-shadow:0 2px 10px rgba(0,0,0,.25);background:#fff}
+</style>
+</head>
+<body>
+<header>
+  <h1>소방계획서 — 원본 서식 PDF에 데이터 자동 기입</h1>
+  <span id="status">라이브러리 로딩 중…</span>
+  <button id="btnDown" disabled>PDF 다운로드</button>
+</header>
+<div id="view"></div>
+
+<script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<script src="https://unpkg.com/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js"></script>
+<script>
+const $s = document.getElementById('status');
+const F    = JSON.parse(sessionStorage.getItem('formData')||'{}');
+const ADDR = JSON.parse(sessionStorage.getItem('addressData')||'{}');
+const TYPE = sessionStorage.getItem('buildingType') || 'commercial';
+const typeName = sessionStorage.getItem('buildingTypeName') || '';
+const bldg = F.f_name || ADDR.buildingName || '';
+const addr = F.f_addr || [ADDR.addr1, ADDR.addr2].filter(Boolean).join(' ');
+
+const TEMPLATE_MAP = {
+  commercial:  'template.pdf',
+  business:    'template_업무관리.pdf',
+  residential: 'template_주거숙박.pdf',
+  industrial:  'template_산업창고.pdf',
+};
+const tplFile = TEMPLATE_MAP[TYPE] || 'template.pdf';
+
+const H = 842; // A4 height(pt) — pdfplumber 좌표(top기준)를 PDF 좌표(bottom기준)로 변환
+const y = top => H - top;
+
+let pdfBytes = null;
+
+async function build(){
+  try{
+    $s.textContent = '서식 PDF 불러오는 중…';
+    const [tplBuf, fontBuf] = await Promise.all([
+      fetch(tplFile).then(r=>r.arrayBuffer()),
+      fetch('NanumGothic.ttf').then(r=>r.arrayBuffer())
+    ]);
+
+    $s.textContent = '문서 작성 중…';
+    const { PDFDocument, rgb } = PDFLib;
+    const doc = await PDFDocument.load(tplBuf);
+    doc.registerFontkit(fontkit);
+    const font = await doc.embedFont(fontBuf, { subset:false }); // subset은 글리프 누락 버그로 사용금지
+    const pages = doc.getPages();
+    const black = rgb(0,0,0);
+
+    // 텍스트 찍기 헬퍼: pg=1-base 페이지번호, top=pdfplumber top좌표
+    const T = (pg, x, top, text, size=9) => {
+      if(!text) return;
+      pages[pg-1].drawText(String(text), { x, y: y(top)-size, size, font, color: black });
+    };
+    // 체크표시 — □(10×10pt)를 채운 ■ 박스로 표시
+    const CK = (pg, x, top) => {
+      const { rgb: _rgb } = PDFLib;
+      pages[pg-1].drawRectangle({
+        x: x+0.5, y: y(top)-9.5, width: 9, height: 9,
+        color: _rgb(0,0,0)
+      });
+    };
+    // 텍스트가 maxWidth를 넘지 않는 한도 내에서 최대 폰트 크기를 구한다
+    const fitSize = (text, maxWidth, size, minSize=5) => {
+      let s = size;
+      while (s > minSize && font.widthOfTextAtSize(String(text), s) > maxWidth) s -= 0.5;
+      return s;
+    };
+    // 칸 폭(maxWidth)보다 텍스트가 길면 글자 크기를 줄여서 옆 칸을 침범하지 않게 한다
+    const Tfit = (pg, x, top, text, maxWidth, size=9, minSize=5) => {
+      if(!text) return;
+      T(pg, x, top, text, fitSize(text, maxWidth, size, minSize));
+    };
+    // maxWidth 칸의 가운데에 텍스트를 중앙정렬(긴 텍스트는 자동 축소)
+    const TfitCenter = (pg, xCenter, top, text, maxWidth, size=9, minSize=5) => {
+      if(!text) return;
+      const s = fitSize(text, maxWidth, size, minSize);
+      const w = font.widthOfTextAtSize(String(text), s);
+      T(pg, xCenter - w/2, top, text, s);
+    };
+    // xRight 위치에 텍스트 오른쪽 끝이 오도록 정렬(긴 텍스트는 자동 축소)
+    const TfitRight = (pg, xRight, top, text, maxWidth, size=9, minSize=5) => {
+      if(!text) return;
+      const s = fitSize(text, maxWidth, size, minSize);
+      const w = font.widthOfTextAtSize(String(text), s);
+      T(pg, xRight - w, top, text, s);
+    };
+    // 템플릿에 인쇄된 예시 텍스트(예: "00시~00시")를 흰 박스로 가린 뒤, 박스 안에 세로 중앙정렬로 값을 쓴다
+    const WT = (pg, x0, topTop, x1, topBottom, text, size=9, minSize=5) => {
+      if(!text) return;
+      pages[pg-1].drawRectangle({ x:x0-1, y:y(topBottom)-1, width:(x1-x0)+2, height:(topBottom-topTop)+2, color: rgb(1,1,1) });
+      const s = fitSize(text, (x1-x0)-2, size, minSize);
+      const boxH = topBottom - topTop;
+      const topInput = topTop + boxH/2 - 0.625*s; // 한글 글자는 캡하이가 커서 0.625 비율로 세로중앙 근사
+      T(pg, x0, topInput, text, s);
+    };
+    // 칸에 다 안 들어가면 두 줄로 나눠서 쓴다 (공백 기준, 없으면 폭에 맞춰 강제 분할)
+    const Twrap2 = (pg, x, top, text, maxWidth, size=9, lineGap=1) => {
+      if(!text) return;
+      const str = String(text);
+      if (font.widthOfTextAtSize(str, size) <= maxWidth) { T(pg, x, top, str, size); return; }
+      let splitIdx = str.lastIndexOf(' ', Math.ceil(str.length/2)+2);
+      if (splitIdx <= 0) {
+        let lo = 1, hi = str.length;
+        while (lo < hi) {
+          const mid = Math.ceil((lo+hi)/2);
+          if (font.widthOfTextAtSize(str.slice(0,mid), size) <= maxWidth) lo = mid; else hi = mid-1;
+        }
+        splitIdx = lo;
+      }
+      const line1 = str.slice(0, splitIdx).trim();
+      const line2 = str.slice(splitIdx).trim();
+      T(pg, x, top, line1, size);
+      if (line2) T(pg, x, top + size + lineGap, line2, size);
+    };
+    // 텍스트를 절반씩 항상 2줄로 나눠, 칸(xCenter 기준, rowTop~rowBottom 세로범위) 정중앙에 배치
+    const Tcenter2 = (pg, xCenter, rowTop, rowBottom, text, maxWidth, size=9, minSize=6, lineGap=1) => {
+      if(!text) return;
+      const str = String(text);
+      if (str.length <= 4) { TfitCenter(pg, xCenter, (rowTop+rowBottom)/2 - size*0.375, str, maxWidth, size, minSize); return; }
+      const mid = Math.ceil(str.length/2);
+      const line1 = str.slice(0, mid), line2 = str.slice(mid);
+      let s = size;
+      while (s > minSize && (font.widthOfTextAtSize(line1, s) > maxWidth || font.widthOfTextAtSize(line2, s) > maxWidth)) s -= 0.5;
+      const blockH = s*2 + lineGap;
+      const top1 = rowTop + ((rowBottom-rowTop) - blockH)/2;
+      const top2 = top1 + s + lineGap;
+      const w1 = font.widthOfTextAtSize(line1, s), w2 = font.widthOfTextAtSize(line2, s);
+      T(pg, xCenter - w1/2, top1, line1, s);
+      T(pg, xCenter - w2/2, top2, line2, s);
+    };
+
+    /* ═══ PAGE 1 : 표지 ═══ */
+    // 용도 체크 (업무·관리시설은 상업용도 서식 표지 항목 중 복합건축물 위치 사용 예시 — 실제 항목은 폼값 기준)
+    if(F['cover_근린생활시설']) CK(1,159.8,72.6);
+    if(F['cover_위락시설'])     CK(1,286.8,72.6);
+    if(F['cover_판매시설'])     CK(1,413.8,72.6);
+    if(F['cover_지하가'])       CK(1,159.8,91.1);
+    if(F['cover_복합건축물'])   CK(1,286.8,91.1);
+    // [ 대상명 ] 소방계획서
+    T(1, 152, 232, bldg, 16);
+    // 작성일 [ 년 월 일 ]
+    const today = new Date();
+    T(1, 210, 412, String(today.getFullYear()), 14);
+    T(1, 288, 412, String(today.getMonth()+1), 14);
+    T(1, 348, 412, String(today.getDate()), 14);
+
+    /* ═══ PAGE 7 : 서식 1.1 건축물 일반현황 ═══ */
+    T(7, 160, 145, bldg);                                  // 명칭
+    T(7, 160, 172, addr);                                  // 도로명주소
+    T(7, 245, 198, F.f_owner||'');                         // 대표자 성명
+    T(7, 215, 225, F.f_ownerTel||'');                      // 대표자 연락처
+    T(7, 440, 198, F.f_mgrName||'');                       // 소방안전관리자 성명
+    T(7, 408, 225, F.f_mgrTel||'');                        // 관리자 연락처
+    T(7, 160, 252, F.f_receiver||'');                      // 수신기 위치
+    T(7, 240, 279, F.f_mgrGrade ? F.f_mgrGrade.replace('급','') : ''); // 대상물 급수
+    TfitRight(7, 405, 279, typeName||'', 70, 9);            // 주용도 — 칸 오른쪽 정렬
+    TfitRight(7, 526, 279, F.f_approvalDate||'', 70, 10);   // 사용승인일 — 칸 오른쪽 정렬
+    TfitRight(7, 259, 306, F.f_totalArea||'', 55, 9);       // 연면적 — ㎡ 바로 앞 오른쪽 정렬
+    TfitRight(7, 387, 306, F.f_buildArea||'', 55, 9);       // 건축면적 — ㎡ 바로 앞 오른쪽 정렬
+    // 층수 — 항상 2줄, 칸(296.9~322.8) 안에 들어가도록 위로 올리고 오른쪽 정렬
+    TfitRight(7, 528, 300.0, `지상${F.f_floorUp||''}층`, 60, 9);
+    TfitRight(7, 528, 310.0, `/지하${F.f_floorDown||''}층`, 60, 9);
+    TfitRight(7, 260, 332, F.f_height||'', 55, 9);          // 높이 — m 바로 앞 오른쪽 정렬
+    Tcenter2(7, 370.8, 322.8, 348.7, F.f_structure||'', 60, 9); // 구조 — 칸(338.6~403.0) 정중앙, 2줄
+    Twrap2(7, 471, 332, F.f_roof||'', 58, 9);               // 지붕 — 칸(467.0~531.4) 시작 위치로 이동
+
+    // 승강기
+    if(F.f_elevator){
+      CK(7,150.5,357.5);                                   // 승용
+      if(F.f_elevator.includes('비상')) CK(7,278.9,357.5);  // 비상용
+      if(F.f_elevator.includes('피난')) CK(7,407.3,357.5);  // 피난용
+    }
+    // 주차장
+    const pk = F.f_parking||'';
+    if(pk.includes('옥내')){ CK(7,150.5,382.5); if(pk.includes('기계식')) CK(7,214.6,406.7); else CK(7,150.5,406.7); }
+    if(pk.includes('옥외')){ CK(7,278.9,382.5); CK(7,278.9,406.7); }
+    // 전기차충전소
+    if(F.radio_ev==='yes') CK(7,407.3,386.6);
+    // 계단 (서식 1.5 stair_ 체크값 재사용)
+    if(F['stair_특별피난계단']) CK(7,150.5,431.7);
+    if(F['stair_직통계단'])     CK(7,343.0,431.7);
+    if(F['stair_피난계단'])     CK(7,150.5,457.8);
+    if(F['stair_옥외계단'])     CK(7,343.0,457.8);
+    // 운영시간 (템플릿 인쇄 예시 "00시~00시"를 가리고 값 표시)
+    if(F.f_hoursWeekDay)   { CK(7,150.5,496.2); CK(7,214.6,483.5); WT(7,282,483.6,331.2,494.5,F.f_hoursWeekDay,9); }
+    if(F.f_hoursWeekNight) { CK(7,150.5,496.2); CK(7,214.6,509.0); WT(7,282,509.1,331.2,520.0,F.f_hoursWeekNight,9); }
+    if(F.f_hoursHoliDay)   { CK(7,343.0,496.2); CK(7,407.3,483.5); WT(7,474.7,483.6,523.7,494.5,F.f_hoursHoliDay,9); }
+    if(F.f_hoursHoliNight) { CK(7,343.0,496.2); CK(7,407.3,509.0); WT(7,474.7,509.1,523.7,520.0,F.f_hoursHoliNight,9); }
+    // 인원현황
+    if(F.f_staffDay)      { CK(7,150.5,534.9); T(7,225,535.0,F.f_staffDay,9); }
+    if(F.f_staffResident) { CK(7,278.9,534.9); T(7,355,535.0,F.f_staffResident,9); }
+    if(F.f_maxPerson)     { CK(7,407.3,534.9); T(7,483,535.0,F.f_maxPerson,9); }
+    // 해당여부 4종 (공공기관 / 업무대행 / 권원분리 / 다중이용업)
+    if(F['bldg_공공기관']) CK(7,150.5,560.8); else CK(7,343.0,560.8);
+    if(F.radio_delegation==='yes') CK(7,150.5,586.7); else CK(7,343.0,586.7);
+    if(F['bldg_권원분리']) CK(7,150.5,612.9); else CK(7,343.0,612.9);
+    if(F['bldg_다중이용업']) CK(7,150.5,638.8); else CK(7,343.0,638.8);
+    // 화재보험 — 컬럼: 보험사(146.2~274.6) / 가입기간(274.6~403.0) / 가입금액(403.0~531.4)
+    if(F.f_insurer){
+      CK(7,150.5,663.8);
+      TfitCenter(7,210.4,715,F.f_insurer,124,9.5);          // 보험사명 — 칸 중앙정렬
+      Tfit(7,280,715,F.f_insurePeriod||'',118,9.5);
+      Tfit(7,440,707,F.f_insureAmt||'',72,9.5);
+    }
+
+    /* ═══ PAGE 8 : 서식 1.2.1 구역별 세부현황 ═══ */
+    // 컬럼: [0]동 [1]층 [2]명칭/용도 [3]면적 [4]평일주간 [5]평일야간 [6]휴일주간 [7]휴일야간 [8]관리주체 [9]담당자 [10]연락처 [11]다중이용업
+    { const TN = (F._tables && F._tables.tenant) || [];
+      const rowTops = [214.8, 242.4, 270.0, 297.9, 325.5, 353.1, 380.7, 408.3, 435.9, 463.7, 491.3, 518.9, 546.5, 574.1, 601.7, 629.5, 657.1];
+      TN.slice(0, 17).forEach((row, i) => {
+        const top = rowTops[i];
+        if(row[0])  T(8,  65, top, row[0],  7);  // 동
+        if(row[1])  T(8,  93, top, row[1],  7);  // 층
+        if(row[2])  T(8, 120, top, row[2],  7);  // 명칭/용도
+        if(row[3])  T(8, 178, top, row[3],  7);  // 면적
+        if(row[4])  T(8, 235, top, row[4],  7);  // 평일주간
+        if(row[5])  T(8, 265, top, row[5],  7);  // 평일야간
+        if(row[6])  T(8, 296, top, row[6],  7);  // 휴일주간
+        if(row[7])  T(8, 326, top, row[7],  7);  // 휴일야간
+        if(row[8])  T(8, 355, top, row[8],  7);  // 관리주체(입주사)
+        if(row[9])  T(8, 422, top, row[9],  7);  // 담당자
+        if(row[10]) T(8, 422, top+10, row[10], 6); // 연락처
+        if(row[11] && row[11].toUpperCase()==='Y') CK(8, 504, top); // 다중이용업 □
+      });
+    }
+
+    /* ═══ PAGE 12 : 서식 1.4 소방시설 현황 ═══ */
+    T(12, 122, 121, bldg);                                 // ■ 대상명 :
+    const EQ = {                                           // 폼 키 → □ 좌표
+      '소화기구':[131.8,143.3], '옥내소화전설비':[131.8,167.5], '옥외소화전설비':[337.4,167.5],
+      '스프링클러설비':[131.8,191.8], '간이스프링클러설비':[131.8,215.8],
+      '물분무소화설비':[131.8,264.0], '포소화설비':[131.8,312.5],
+      '단독경보형감지기':[131.8,336.5], '비상경보설비':[131.8,360.7],
+      '자동화재탐지설비':[131.8,385.0], '시각경보기':[131.8,385.0],
+      '자동화재속보설비':[337.4,360.7], '누전경보기':[337.4,385.0],
+      '가스누설경보기':[337.4,409.0], '비상방송설비':[131.8,433.2],
+      '피난기구':[131.8,469.5], '인명구조기구':[131.8,505.7], '피난유도선':[337.4,505.7],
+      '유도등':[131.8,529.7], '비상조명등':[337.4,529.7],
+      '유도표지':[131.8,553.9], '휴대용비상조명등':[337.4,553.9],
+      '상수도소화용수설비':[131.8,586.1],
+      '거실제연설비':[131.8,618.3], '제연설비':[131.8,642.3],
+      '비상콘센트설비':[337.2,642.3], '연결송수관설비':[131.8,666.5],
+      '무선통신보조설비':[337.2,666.5], '연결살수설비':[131.8,690.7]
+    };
+    const eqDone = new Set();
+    for(const [name,[cx,cy]] of Object.entries(EQ)){
+      const key = cx+','+cy;
+      if(F['equip_'+name] && !eqDone.has(key)){ CK(12,cx,cy); eqDone.add(key); }
+    }
+
+    /* ═══ PAGE 13 : 서식 1.5 피난·방화시설 ═══ */
+    T(13, 120, 140, bldg);                                 // ■ 대상명 :
+    if(F['stair_직통계단'])     CK(13,184.1,162.7);
+    if(F['stair_피난계단'])     CK(13,184.1,186.3);
+    if(F['stair_특별피난계단']) CK(13,184.1,210.0);
+    if(F['stair_옥외계단'])     CK(13,184.1,233.8);
+    if(F['stair_대피공간'])     CK(13,184.1,257.3);
+    if(F['stair_경량칸막이'])   CK(13,184.1,281.1);
+    if(F['stair_피난안전구역']) CK(13,184.1,304.8);
+    if(F['stair_옥상광장'])     CK(13,184.1,352.1);
+    if(F['fire_방화문 (갑종)']){ CK(13,184.1,423.1); CK(13,124.6,446.9); } // 방화문 + 방화구획 유
+    if(F['fire_방화셔터'])      CK(13,184.1,446.9);
+    if(F['smoke_기계제연(부속실)']){ CK(13,184.1,536.4); CK(13,124.6,525.4); } // 전실제연 + 제연구획 유
+    if(F.radio_flame==='yes'){
+      CK(13,124.6,605.1);                                  // 방염 해당유무 유
+      T(13, 240, 563, F.f_flameItems||'', 7);              // 물품명 첫 행
+    } else if(F.radio_flame==='no'){
+      CK(13,148.1,605.1);
+    }
+
+    /* ═══ PAGE 15 : 서식 1.6.1 기타시설 일반현황 ═══ */
+    T(15,220,158,F.f_elecKva||'');
+    T(15,155,192,F.f_generator||'');
+    T(15,253,192,F.f_genKva||'');
+    T(15,340,192,F.f_elecRoom||'');
+    T(15,253,226,F.f_genKva||'');
+    T(15,340,226,F.f_elecRoom||'');
+    { const GL = (F._tables && F._tables.gasLine) || [];
+      const gasRowTops = [320.3, 354.4, 388.5];
+      const ckTops     = [328.3, 362.4, 396.5];
+      GL.slice(0, 3).forEach((row, i) => {
+        const top = gasRowTops[i];
+        if(row[0]) T(15, 145, top, row[0], 7); // 가스종류
+        if(row[1]) T(15, 211, top, row[1], 7); // 사용위치
+        if(row[2]) T(15, 289, top, row[2], 7); // 용도
+        if(row[3]) T(15, 340, top, row[3], 7); // 정압기 위치
+        if((row[4]||'').includes('유')) CK(15, 413.0, ckTops[i]);
+        else if((row[4]||'').includes('무')) CK(15, 436.6, ckTops[i]);
+        if(row[5]) T(15, 479, top, row[5], 7); // 차단기 위치
+      });
+    }
+    if(F.radio_hazmat==='no') CK(15,130.8,430.5);
+    if(F.radio_smoke==='yes'){
+      CK(15,199.2,703.5);
+      T(15,295,703,F.f_smokeLoc||'',8);
+    } else { CK(15,234.0,703.5); }
+
+    /* ═══ PAGE 18 : 서식 1.7.1 선임현황 ═══ */
+    if(F.f_mgrName){
+      T(18,193,177,'소방안전관리자',8);
+      T(18,248,177,F.f_mgrName);
+      T(18,315,177,F.f_mgrDate||'',8);
+      T(18,390,177,F.f_mgrLicense||'',7);
+      T(18,463,177,'소방계획서 작성',7);
+    }
+    if(F.f_deputyName){
+      T(18,193,205,'소방안전관리보조자',7);
+      T(18,248,205,F.f_deputyName);
+      T(18,315,205,F.f_deputyDate||'',8);
+      T(18,463,205,'보조업무',7);
+    }
+
+    /* ═══ PAGE 19 : 서식 1.7.2 현황표 ═══ */
+    T(19,352,157,bldg,11);
+    T(19,100,259,F.f_mgrName||'');
+    T(19,270,259,F.f_mgrDate||'');
+    T(19,236,301,F.f_mgrGrade||'');
+    T(19,348,343,F.f_receiver||'');
+    T(19,188,443,F.f_mgrTel||'');
+
+    /* ═══ PAGE 26 : 자위소방대 현황 ═══ */
+    CK(26,161.8,109.2);
+    T(26,200,134,F.f_totalStaff||'');
+    CK(26,352.8,133.6);
+    if(F.f_brigadeChief)    T(26,205,249,F.f_brigadeChief);
+    if(F.f_brigadeChiefTel) T(26,205,261,F.f_brigadeChiefTel,8);
+
+    /* ═══ PAGE 27 : 서식 1.10.1 연간 점검 계획 ═══ */
+    T(27,165,151,F.f_approvalDate||'');
+    if(F.f_inspCheck) T(27,290,171,F.f_inspCheck,8);
+    if(F.f_inspFull)  T(27,290,250,F.f_inspFull,8);
+    CK(27,85.2,190.7); CK(27,85.2,269.9); CK(27,85.2,341.2); CK(27,85.2,390.4);
+    if(F.f_inspFirm) T(27,340,210,F.f_inspFirm,8);
+    T(27,465,349,'매월 1일',7);
+
+    /* ═══ PAGE 31 : 서식 1.11.1 훈련·교육 연간계획 ═══ */
+    const drillX={1:160.1,2:192.7,3:225.1,4:257.5,5:289.9,6:322.6,7:355.0,8:387.4,9:419.8,10:452.4,11:484.8,12:517.2};
+    for(const [m,x] of Object.entries(drillX)){
+      if(F['drill_'+m+'월']){ CK(31,x,291.9); CK(31,x,556.6); }
+    }
+    if(F.f_drillType) T(31,200,505,F.f_drillType,8);
+    if(F.f_drillCnt)  T(31,200,521,F.f_drillCnt+'회',8);
+
+    /* ═══ PAGE 32 : 서식 1.11.2 훈련·교육 세부계획 ═══ */
+    T(32,150,138,bldg,9);
+    if(F.f_drillDate)  T(32,150,165,F.f_drillDate,8);
+    if(F.f_drillVenue) T(32,150,192,F.f_drillVenue,8);
+    if(F['drillTarget_자위소방대']) CK(32,145,219);
+    if(F['drillTarget_근무자'])     CK(32,259,219);
+    if(F['drillTarget_거주자'])     CK(32,363,219);
+    if(F['drillKind_기본훈련'])     CK(32,198,246);
+    if(F['drillKind_부분기능훈련']) CK(32,312,246);
+    if(F['drillKind_종합훈련'])     CK(32,427,246);
+    if(F['drillKind_강의식'])       CK(32,198,273);
+    if(F['drillKind_세미나워크샵']) CK(32,312,273);
+    if(F['drillForm_자체훈련'])     CK(32,151,354);
+    if(F['drillForm_합동훈련'])     CK(32,253,354);
+
+    /* ═══ PAGE 45 : 서식 2.1.1 자위소방대 일반현황 ═══ */
+    T(45,160,156,bldg,9);
+    T(45,160,177,addr,8);
+    const gd = F.f_mgrGrade||'';
+    if(gd.includes('특급'))    CK(45,157,202);
+    else if(gd.includes('1'))  CK(45,254,202);
+    else if(gd.includes('2'))  CK(45,351,202);
+    else if(gd.includes('3'))  CK(45,447,202);
+    const st = parseInt(F.f_totalStaff||'0');
+    if(st<50)       CK(45,157,226);
+    else if(st<100) CK(45,254,226);
+    else            CK(45,351,226);
+    if(st>=50) CK(45,157,317); else CK(45,157,340);  // Type-II or III
+
+    /* ═══ PAGE 46 : 서식 2.1.2 자위소방대 (지구대) ═══ */
+    T(46,160,113,bldg,9);
+    T(46,160,137,addr,8);
+    if(gd.includes('특급'))    CK(46,157,166);
+    else if(gd.includes('1'))  CK(46,254,166);
+    else if(gd.includes('2'))  CK(46,351,166);
+    else if(gd.includes('3'))  CK(46,447,166);
+
+    /* ═══ PAGE 21 : 서식 1.8 업무대행 현황 ═══ */
+    if(F.radio_delegation === 'yes'){
+      CK(21, 142.8, 214.6);   // □해당
+      // 등급 체크
+      const dg = F.f_delegationGrade||'';
+      if(dg.includes('1'))      CK(21, 242.2, 214.6);
+      else if(dg.includes('2')) CK(21, 322.3, 214.6);
+      else if(dg.includes('3')) CK(21, 402.7, 214.6);
+      else                      CK(21, 470.9, 214.6); // 공공기관
+      if(F.f_delegationFirm)  T(21, 220, 247, F.f_delegationFirm, 8); // 업체명
+    } else {
+      CK(21, 142.8, 182.7);   // □해당없음 (기본값)
+    }
+
+    /* ═══ PAGE 22 : 서식 1.9 공동소방안전관리협의회 ═══ */
+    T(22, 210, 248, F.f_mgrTitle||'', 8);    // 간사 소속·직책
+    T(22, 350, 248, F.f_mgrName||'', 8);     // 간사 성명 (소방안전관리자)
+    T(22, 465, 248, F.f_mgrDate||'', 7);     // 위촉일
+
+    /* ═══ PAGE 49 : 서식 2.2 자위소방대 편성표 ═══ */
+    T(49, 267, 194, F.f_brigadeChief||'', 8);
+    T(49, 416, 194, F.f_brigadeChiefTel||'', 7);
+    T(49, 267, 216, F.f_brigadeVice||'', 8);
+    T(49, 494, 216, F.f_brigadeViceTel||'', 7);
+
+    /* ═══ PAGE 63 : 서식 2.6 비상연락팀 ═══ */
+    T(63, 107, 124, bldg, 8);
+
+    /* ═══ PAGE 66 : 서식 2.9 초기소화팀 ═══ */
+    T(66, 107, 124, bldg, 8);
+
+    /* ═══ PAGE 67 : 서식 2.10 피난유도팀 ═══ */
+    T(67, 107, 124, bldg, 8);
+
+    /* ═══ PAGE 68 : 서식 2.11 응급구조팀 ═══ */
+    T(68, 107, 125, bldg, 8);
+
+    /* ═══ PAGE 69 : 서식 2.12 방호안전팀 ═══ */
+    T(69, 107, 124, bldg, 8);
+
+    /* ═══ PAGE 70 : 서식 2.13 초기대응체계 ═══ */
+    T(70, 107, 125, bldg, 8);
+
+    /* ═══ PAGE 71 : 서식 2.14 교육훈련 결과기록부 ═══ */
+    T(71, 170, 190, today.toLocaleDateString('ko-KR'), 7);   // 작성일자
+    T(71, 420, 190, F.f_mgrName||'', 7);                     // 작성자
+    T(71, 185, 211, bldg, 8);                                 // 대상명
+    T(71, 185, 232, addr, 7);                                 // 소재지
+    T(71, 465, 232, F.f_mgrTel||'', 7);                      // 전화번호
+    { const gd=F.f_mgrGrade||'';
+      if(gd.includes('특급'))   CK(71,204,316);
+      else if(gd.includes('1')) CK(71,288,316);
+      else if(gd.includes('2')) CK(71,372,316);
+      else if(gd.includes('3')) CK(71,456,316); }
+
+    /* ═══ PAGE 64 : 서식 2.7 외부기관 비상연락체계 ═══ */
+    if(F.f_mgrTel) T(64,315,229,F.f_mgrTel,8);
+
+    /* ═══ PAGE 74 : 서식 3.1 피난시설 일반현황 ═══ */
+    T(74,150,132,bldg,9);
+    if(F.f_floorDown) T(74,225,168,F.f_floorDown,8);
+    if(F.f_floorUp)   T(74,261,168,F.f_floorUp,8);
+    if(F.f_structure) T(74,335,168,F.f_structure,8);
+    CK(74,192,196);  // 전층경보방식
+    CK(74,192,239); CK(74,311,239); CK(74,428,239);  // 경보수단
+    CK(74,192,269); CK(74,192,285); CK(74,192,301);  // 피난안내정보
+    if(F['stair_직통계단'])     CK(74,192,343);
+    if(F['stair_특별피난계단']) CK(74,366,343);
+    if(F['stair_피난계단'])     CK(74,192,373);
+    if(F['stair_옥외계단'])     CK(74,366,373);
+    if(F['stair_대피공간'])     CK(74,192,403);
+    if(F['stair_피난안전구역']) CK(74,366,403);
+
+    /* ═══ PAGE 75 : 서식 3.2 피난시설 세부현황 ═══ */
+    { const EF = (F._tables && F._tables.evacFacility) || [];
+      const grpTops = [151.4, 195.5, 239.9, 284.3, 328.7, 373.1, 417.5, 461.7];
+      const typeOff = {'피난시설':0,'피난구조설비':12,'방화시설':24};
+      EF.slice(0, 8).forEach((row, i) => {
+        const gt = grpTops[i];
+        const tText = gt + 6;
+        if(row[0]) T(75, 110, tText, row[0], 7); // 동
+        if(row[1]) T(75, 171, tText, row[1], 7); // 층
+        const off = typeOff[row[2]] ?? 0;
+        CK(75, 221.3, gt + off);                  // 유형 체크박스
+        if(row[3]) T(75, 328, tText, row[3], 7); // 세부명칭
+        if(row[4]) T(75, 422, tText, row[4], 7); // 위치
+        if(row[5]) T(75, 496, tText, row[5], 7); // 개수
+      });
+    }
+
+    /* ═══ PAGE 76 : 서식 3.3 피난인원현황 ═══ */
+    if(F.f_residents) T(76,130,125,F.f_residents,9);
+    if(F.f_workers)   T(76,280,125,F.f_workers,9);
+    if(F.f_visitors)  T(76,463,125,F.f_visitors,9);
+    if(F['weak_노인'])   CK(76,137,149);
+    if(F['weak_영유아']) CK(76,222,149);
+    if(F['weak_기타'])   CK(76,301,149);
+    if(F['weak_어린이']) CK(76,137,165);
+    if(F['weak_임산부']) CK(76,222,165);
+    if(F['weak_장애인']) CK(76,301,165);
+
+    /* ═══ PAGE 78 : 서식 3.5 피난약자 현황 ═══ */
+    if(F.f_weakElderly)  T(78,170,151,F.f_weakElderly,8);
+    if(F.f_weakChildren) T(78,340,151,F.f_weakChildren,8);
+    if(F.f_weakInfant)   T(78,470,151,F.f_weakInfant,8);
+    if(F.f_weakPregnant) T(78,170,176,F.f_weakPregnant,8);
+    if(F.f_weakDisabled) T(78,340,176,F.f_weakDisabled,8);
+    if(F.f_weakOther)    T(78,470,176,F.f_weakOther,8);
+
+    /* ═══ PAGE 81 : 서식 3.7 피난관련 기구 세부현황 ═══ */
+    { const EE = (F._tables && F._tables.evacEquip) || [];
+      const itemTops  = [136.1, 295.5, 454.8]; // 기구명 행 top
+      const usageTops = [151.5, 310.6, 469.9]; // 사용방법 행 top
+      EE.slice(0, 3).forEach((row, i) => {
+        if(row[0]) T(81, 220, itemTops[i],  row[0], 8); // 기구명
+        if(row[1]) T(81, 498, itemTops[i],  row[1], 8); // 수량
+        if(row[2]) T(81, 380, itemTops[i],  row[2], 8); // 설치위치(보관장소)
+        if(row[3]) T(81, 220, usageTops[i], row[3], 7); // 사용방법(오른쪽 내용 칸)
+      });
+    }
+
+    /* ═══ PAGE 82 : 서식 3.8 피난보조자 비상연락망 ═══ */
+    { const EH = (F._tables && F._tables.evacHelper) || [];
+      const lineTops = [178.3,211.2,243.8,276.7,309.6,342.2,375.1,
+                        408.0,440.6,473.5,506.4,539.0,571.9,604.8,637.4,670.3,703.2];
+      EH.slice(0, 17).forEach((row, i) => {
+        const top = lineTops[i] + 9;
+        if(row[0]) T(82, 75,  top, row[0], 7); // 유형(구분)
+        if(row[1]) T(82, 164, top, row[1], 7); // 소속·거주위치
+        if(row[2]) T(82, 271, top, row[2], 7); // 근무위치
+        if(row[3]) T(82, 378, top, row[3], 7); // 보조자 성명
+        if(row[4]) T(82, 464, top, row[4], 7); // 보조자 연락처
+      });
+    }
+
+    pdfBytes = await doc.save();
+    const blob = new Blob([pdfBytes], {type:'application/pdf'});
+    const iframe = document.createElement('iframe');
+    iframe.style.cssText = 'width:100%;height:100%;border:none';
+    iframe.src = URL.createObjectURL(blob);
+    const box = document.getElementById('view');
+    box.style.padding = '0';
+    box.innerHTML = '';
+    box.appendChild(iframe);
+    $s.textContent = '완료';
+    document.getElementById('btnDown').disabled = false;
+  }catch(err){
+    $s.textContent = '오류: ' + err.message;
+    console.error(err);
+  }
+}
+
+document.getElementById('btnDown').onclick = () => {
+  const blob = new Blob([pdfBytes], {type:'application/pdf'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `소방계획서_${bldg||'무제'}.pdf`;
+  a.click();
+};
+
+build();
+</script>
+</body>
+</html>

@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>테스트 데이터 로드</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body{min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg);font-family:'Poppins',-apple-system,sans-serif}
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:36px 40px;max-width:380px;width:90%;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.08)}
+    .icon{font-size:2.2rem;margin-bottom:12px}
+    h2{font-size:1.1rem;font-weight:700;color:var(--text);margin-bottom:6px}
+    p{font-size:.84rem;color:var(--sub);margin-bottom:24px;line-height:1.6}
+    .btn{display:block;width:100%;padding:13px;background:var(--primary);color:#fff;border:none;border-radius:10px;font-family:inherit;font-size:.95rem;font-weight:700;cursor:pointer;margin-bottom:10px;transition:background .15s}
+    .btn:hover{background:var(--primary-dark)}
+    .btn-outline{background:transparent;border:1.5px solid var(--border);color:var(--sub)}
+    .btn-outline:hover{border-color:var(--sub);background:transparent;color:var(--text)}
+  </style>
+</head>
+<body>
+<div class="card">
+  <div class="icon">🔥</div>
+  <h2>테스트 데이터 로드</h2>
+  <p>업무·관리시설 샘플 데이터로<br>전체 플로우를 바로 확인합니다.</p>
+  <button class="btn" onclick="loadAndGo('complete')">결과물 바로 보기</button>
+  <button class="btn btn-outline" onclick="loadAndGo('form')">입력 화면부터 보기</button>
+</div>
+<script>
+function loadAndGo(dest) {
+  sessionStorage.clear();
+
+  // ── 용도 ──────────────────────────────────────────────
+  sessionStorage.setItem('buildingType', 'commercial');
+  sessionStorage.setItem('buildingTypeName', '상업시설');
+  sessionStorage.setItem('buildingTypeIcon', '🏬');
+
+  // ── 주소 ──────────────────────────────────────────────
+  sessionStorage.setItem('addressData', JSON.stringify({
+    addr1: '서울특별시 강남구 테헤란로 152',
+    addr2: '골드빌딩',
+    buildingName: '골드빌딩',
+    sido: '서울특별시',
+    sigungu: '강남구',
+    zip: '06236',
+    fireStation: '강남소방서'
+  }));
+
+  // ── 폼 데이터 ──────────────────────────────────────────
+  sessionStorage.setItem('formData', JSON.stringify({
+    // 1.1 기본정보
+    f_name: '골드빌딩',
+    f_addr: '서울특별시 강남구 테헤란로 152 골드빌딩',
+    f_firestation: '강남소방서',
+    f_zip: '06236',
+    f_approvalDate: '2005-03-15',
+    f_floorUp: '12',
+    f_floorDown: '3',
+    f_totalArea: '18540',
+    f_buildArea: '1650',
+    f_height: '48',
+    f_structure: '철근콘크리트조',
+    f_roof: '평지붕(슬래브)',
+    f_receiver: '지하1층 방재실',
+    f_elevator: '승객용 4대, 비상용 1대',
+    f_parking: '옥내 자주식',
+    f_parkingCnt: '85',
+    f_hours: '07:00~22:00',
+    f_staffDay: '420',
+    f_staffNight: '8',
+    f_maxPerson: '650',
+    f_insurer: '삼성화재',
+    f_insurePeriod: '2025.01.01~2026.01.01',
+    f_insureAmt: '300000',
+
+    // 1.2 업무관리 전용
+    radio_authority: 'yes',
+
+    // 1.4 소방시설
+    'equip_소화기구': true,
+    'equip_옥내소화전설비': true,
+    'equip_스프링클러설비': true,
+    'equip_자동화재탐지설비': true,
+    'equip_비상방송설비': true,
+    'equip_시각경보기': true,
+    'equip_유도등': true,
+    'equip_비상조명등': true,
+    'equip_휴대용비상조명등': true,
+    'equip_피난기구': true,
+    'equip_인명구조기구': true,
+    'equip_연결송수관설비': true,
+    'equip_비상콘센트설비': true,
+    'equip_무선통신보조설비': true,
+    'equip_제연설비': true,
+    'equip_상수도소화용수설비': true,
+
+    // 1.5 피난방화시설
+    'stair_옥내피난계단': true,
+    'stair_특별피난계단': true,
+    'stair_옥상광장': true,
+    'fire_방화문 (갑종)': true,
+    'fire_방화셔터': true,
+    'fire_방화댐퍼': true,
+    'smoke_기계제연(부속실)': true,
+    radio_flame: 'yes',
+    f_flameItems: '커튼, 카펫, 의자 패브릭',
+
+    // 1.6 기타시설
+    f_elecKva: '2000',
+    f_generator: '있음 (경유)',
+    f_genKva: '500',
+    f_elecRoom: '지하1층',
+    radio_ev: 'yes',
+    f_gasType: '도시가스(LNG)',
+    f_gasLoc: '지하1층 식당',
+    f_gasValve: '지하1층 계량기실',
+    radio_hazmat: 'no',
+    f_hazmatDetail: '',
+    radio_smoke: 'yes',
+    f_smokeLoc: '옥외 지상 1층 후면',
+
+    // 1.7 소방안전관리자
+    f_mgrName: '김안전',
+    f_mgrTitle: '시설관리팀장',
+    f_mgrTel: '02-1234-5678',
+    f_mgrCell: '010-9876-5432',
+    f_mgrGrade: '1급',
+    f_mgrDate: '2022-04-01',
+    f_mgrLicense: '제2022-서울-000123호',
+    f_deputyName: '이대리',
+    f_deputyTitle: '시설관리팀원',
+    f_deputyCell: '010-1111-2222',
+    f_deputyDate: '2022-04-01',
+
+    // 2.1 자위소방대
+    f_brigadeChief: '박대장',
+    f_brigadeChiefTel: '010-3333-4444',
+    f_brigadeVice: '최부장',
+    f_brigadeViceTel: '010-5555-6666',
+    f_totalStaff: '420',
+
+    // 1.10 훈련계획
+    'drill_4월': true,
+    'drill_10월': true,
+    f_drillType: '합동소방훈련',
+    f_drillCnt: '2',
+    f_inspCheck: '매년 6월, 12월',
+    f_inspFull: '매년 4월',
+    f_inspFirm: '(주)한국소방안전점검',
+    f_inspTel: '02-9999-0000',
+  }));
+
+  // ── 준비물 체크 ────────────────────────────────────────
+  sessionStorage.setItem('checklist', JSON.stringify(['c1','c2','c3','c4','c5','c6','c7','c8','b1','b2']));
+
+  location.href = dest === 'complete' ? 'step-complete.html' : 'step-form.html';
+}
+</script>
+</body>
+</html>

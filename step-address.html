@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>주소 입력 — 소방계획서 도우미</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body{min-height:100vh;display:flex;flex-direction:column;background:var(--bg)}
+    .wiz-header{background:var(--surface);border-bottom:1px solid var(--border);padding:16px 24px}
+    .wiz-header-inner{max-width:720px;margin:0 auto;display:flex;align-items:center;gap:20px}
+    .wiz-logo{display:flex;align-items:center;gap:8px;font-weight:700;font-size:.88rem;color:var(--text);text-decoration:none;flex-shrink:0}
+    .wiz-logo-badge{width:28px;height:28px;background:var(--primary);border-radius:7px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:.9rem}
+    .wiz-steps{display:flex;align-items:center;flex:1;justify-content:center}
+    .ws{display:flex;align-items:center;gap:7px;font-size:.75rem;font-weight:600;color:var(--sub)}
+    .ws.active{color:var(--primary)}.ws.done{color:var(--sub)}
+    .ws-num{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:700;border:1.5px solid var(--border);background:var(--bg);color:var(--sub);flex-shrink:0}
+    .ws.active .ws-num{background:var(--primary);border-color:var(--primary);color:#fff}
+    .ws.done .ws-num{background:var(--bg);border-color:var(--border)}
+    .ws-line{width:24px;height:1px;background:var(--border);margin:0 2px}
+    @media(max-width:600px){.ws-label{display:none}.ws-line{width:12px}}
+
+    .wiz-body{flex:1;padding:40px 24px 60px}
+    .wiz-inner{max-width:720px;margin:0 auto}
+    .step-label{font-size:.7rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--primary);margin-bottom:8px}
+    .step-title{font-size:1.3rem;font-weight:700;color:var(--text);margin-bottom:6px}
+    .step-desc{font-size:.88rem;color:var(--sub);margin-bottom:32px}
+
+    .type-pill{display:inline-flex;align-items:center;gap:6px;background:rgba(49,130,246,.08);border:1px solid rgba(49,130,246,.2);border-radius:20px;padding:4px 12px;font-size:.78rem;font-weight:600;color:var(--primary);margin-bottom:28px}
+
+    .form-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:28px;margin-bottom:16px}
+    .form-card-title{font-size:.82rem;font-weight:700;color:var(--text);letter-spacing:.03em;margin-bottom:20px;display:flex;align-items:center;gap:8px}
+    .form-card-title::after{content:'';flex:1;height:1px;background:var(--border)}
+    .form-group{margin-bottom:16px}
+    .form-label{display:block;font-size:.82rem;font-weight:600;color:var(--text);margin-bottom:6px}
+    .form-label span{color:var(--sub);font-weight:400;font-size:.76rem;margin-left:4px}
+    .form-input{width:100%;padding:11px 14px;border:1.5px solid var(--border);border-radius:var(--radius);font-family:inherit;font-size:.9rem;color:var(--text);background:var(--bg);transition:border-color .15s,box-shadow .15s;outline:none}
+    .form-input:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(49,130,246,.12);background:var(--surface)}
+    .form-input::placeholder{color:var(--sub)}
+    .form-input[readonly]{color:var(--sub);cursor:default}
+    .form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .form-row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+    @media(max-width:500px){.form-row,.form-row-3{grid-template-columns:1fr}}
+
+    .addr-row{display:flex;gap:8px}
+    .addr-row .form-input{flex:1}
+    .btn-addr{padding:11px 14px;border:1.5px solid var(--primary);border-radius:10px;background:transparent;color:var(--primary);font-family:inherit;font-size:.82rem;font-weight:700;cursor:pointer;white-space:nowrap;transition:background .15s,color .15s}
+    .btn-addr:hover{background:var(--primary);color:#fff}
+
+    .auto-tag{display:inline-flex;align-items:center;gap:4px;font-size:.68rem;font-weight:700;padding:2px 8px;border-radius:20px;background:rgba(0,196,113,.08);border:1px solid rgba(0,196,113,.2);color:#00a860;margin-left:6px;vertical-align:middle}
+
+    .info-box{background:rgba(49,130,246,.05);border:1px solid rgba(49,130,246,.14);border-radius:10px;padding:13px 16px;font-size:.78rem;color:var(--sub);display:flex;gap:9px;margin-top:6px}
+    .info-box svg{flex-shrink:0;color:var(--primary);margin-top:1px}
+
+    .auto-result{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px;margin-top:16px;display:none}
+    .auto-result.show{display:block}
+    .auto-result-title{font-size:.75rem;font-weight:700;color:var(--sub);letter-spacing:.05em;text-transform:uppercase;margin-bottom:12px}
+    .auto-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    @media(max-width:500px){.auto-fields{grid-template-columns:1fr}}
+    .auto-field{display:flex;flex-direction:column;gap:3px}
+    .auto-field-label{font-size:.7rem;color:var(--sub)}
+    .auto-field-value{font-size:.85rem;font-weight:600;color:var(--text)}
+    .auto-field-value.empty{color:var(--sub);font-weight:400;font-style:italic}
+
+    .btn-bar{display:flex;gap:12px;justify-content:space-between;margin-top:32px}
+    .btn-back{display:inline-flex;align-items:center;gap:6px;padding:12px 20px;border:1.5px solid var(--border);border-radius:10px;font-family:inherit;font-size:.9rem;font-weight:600;color:var(--sub);background:transparent;cursor:pointer;transition:border-color .15s,color .15s}
+    .btn-back:hover{border-color:var(--sub);color:var(--text)}
+    .btn-next{display:inline-flex;align-items:center;gap:8px;padding:13px 28px;background:var(--primary);color:#fff;border:none;border-radius:10px;font-family:inherit;font-size:.92rem;font-weight:700;cursor:pointer;transition:background .15s}
+    .btn-next:hover{background:var(--primary-dark)}
+    .btn-next:disabled{opacity:.5;cursor:not-allowed}
+  </style>
+</head>
+<body>
+
+<header class="wiz-header">
+  <div class="wiz-header-inner">
+    <a href="index.html" class="wiz-logo">
+      <div class="wiz-logo-badge">🔥</div>
+      소방계획서 도우미
+    </a>
+    <nav class="wiz-steps">
+      <div class="ws done"><div class="ws-num">✓</div><span class="ws-label">용도 선택</span></div>
+      <div class="ws-line"></div>
+      <div class="ws active"><div class="ws-num">2</div><span class="ws-label">주소 입력</span></div>
+      <div class="ws-line"></div>
+      <div class="ws"><div class="ws-num">3</div><span class="ws-label">준비물 확인</span></div>
+      <div class="ws-line"></div>
+      <div class="ws"><div class="ws-num">4</div><span class="ws-label">기본정보 입력</span></div>
+      <div class="ws-line"></div>
+      <div class="ws"><div class="ws-num">5</div><span class="ws-label">계획서 완성</span></div>
+    </nav>
+  </div>
+</header>
+
+<div class="wiz-body">
+  <div class="wiz-inner">
+    <div class="step-label">Step 2</div>
+    <div class="step-title">대상 건축물의 주소를 입력해주세요</div>
+    <div class="step-desc">도로명 주소를 검색하면 관할소방서 등 일부 정보가 자동으로 채워집니다.</div>
+    <div class="type-pill" id="typePill">🏢 업무·관리시설</div>
+
+    <!-- 주소 입력 -->
+    <div class="form-card">
+      <div class="form-card-title">📍 건축물 주소</div>
+      <div class="form-group">
+        <label class="form-label">도로명 주소</label>
+        <div class="addr-row">
+          <input class="form-input" id="addr1" type="text" placeholder="주소 검색 또는 직접 입력" oninput="checkReady()">
+          <button class="btn-addr" id="btnAddrSearch" onclick="toggleAddrEmbed()">주소 검색</button>
+        </div>
+        <div id="addrEmbedWrap" style="display:none;margin-top:8px;border:1.5px solid var(--primary);border-radius:10px;overflow:hidden">
+          <div id="addrEmbedTarget" style="width:100%;height:380px"></div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">상세 주소 <span>동·호수, 층 등</span></label>
+        <input class="form-input" id="addr2" type="text" placeholder="예) 3층, 101동 502호">
+      </div>
+      <div class="form-group">
+        <label class="form-label">건물 명칭 <span>건축물대장상 명칭</span></label>
+        <input class="form-input" id="buildingName" type="text" placeholder="예) 골드타워빌딩">
+      </div>
+
+      <!-- 자동완성 결과 -->
+      <div class="auto-result" id="autoResult">
+        <div class="auto-result-title">🔄 자동 입력된 정보</div>
+        <div class="auto-fields">
+          <div class="auto-field">
+            <div class="auto-field-label">시·도</div>
+            <div class="auto-field-value" id="af-sido">—</div>
+          </div>
+          <div class="auto-field">
+            <div class="auto-field-label">시·군·구</div>
+            <div class="auto-field-value" id="af-sigungu">—</div>
+          </div>
+          <div class="auto-field">
+            <div class="auto-field-label">우편번호</div>
+            <div class="auto-field-value" id="af-zip">—</div>
+          </div>
+          <div class="auto-field">
+            <div class="auto-field-label">관할소방서</div>
+            <div class="auto-field-value" id="af-firestation">자동 조회중...</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="info-box">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        관할소방서는 주소 기준으로 자동 조회됩니다. 정확하지 않을 경우 다음 단계에서 직접 수정할 수 있습니다.
+      </div>
+    </div>
+
+    <div class="btn-bar">
+      <button class="btn-back" onclick="location.href='select-type.html'">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        이전
+      </button>
+      <button class="btn-next" id="btnNext" onclick="goNext()" disabled>
+        다음 단계 — 준비물 확인
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<script src="https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script>
+<script>
+  // 용도 표시
+  const typeName = sessionStorage.getItem('buildingTypeName') || '업무·관리시설';
+  const typeIcon = sessionStorage.getItem('buildingTypeIcon') || '🏢';
+  document.getElementById('typePill').textContent = typeIcon + ' ' + typeName;
+
+  // 저장된 주소 복원
+  const saved = JSON.parse(sessionStorage.getItem('addressData') || '{}');
+  if (saved.addr1) {
+    document.getElementById('addr1').value = saved.addr1;
+    document.getElementById('addr2').value = saved.addr2 || '';
+    document.getElementById('buildingName').value = saved.buildingName || '';
+    showAutoResult(saved);
+    checkReady();
+  }
+
+  function toggleAddrEmbed() {
+    const wrap = document.getElementById('addrEmbedWrap');
+    if (wrap.style.display === 'none') {
+      wrap.style.display = 'block';
+      document.getElementById('addrEmbedTarget').innerHTML = '';
+      new daum.Postcode({
+        oncomplete: function(d) {
+          document.getElementById('addr1').value = d.roadAddress || d.jibunAddress;
+          wrap.style.display = 'none';
+          showAutoResult({
+            sido: d.sido,
+            sigungu: d.sigungu,
+            zip: d.zonecode,
+            addr1: d.roadAddress || d.jibunAddress
+          });
+          document.getElementById('addr2').focus();
+          checkReady();
+        },
+        width: '100%',
+        height: 380
+      }).embed(document.getElementById('addrEmbedTarget'));
+    } else {
+      wrap.style.display = 'none';
+    }
+  }
+
+  const FIRESTATION_MAP = {
+    '서울': { '강남구':'강남소방서', '서초구':'서초소방서', '종로구':'종로소방서', '중구':'중부소방서', '용산구':'용산소방서', '마포구':'마포소방서', '영등포구':'영등포소방서', '강서구':'강서소방서', '노원구':'노원소방서', '강동구':'강동소방서' },
+    '부산': { '해운대구':'해운대소방서', '중구':'부산중부소방서', '사하구':'사하소방서' },
+    '대구': { '중구':'대구중부소방서' },
+    '인천': { '남동구':'남동소방서', '부평구':'부평소방서' },
+  };
+
+  function getFireStation(sido, sigungu) {
+    const map = FIRESTATION_MAP[sido];
+    if (map && map[sigungu]) return map[sigungu];
+    if (sido && sigungu) return sigungu.replace(/[시군구]$/, '') + '소방서';
+    return '—';
+  }
+
+  function showAutoResult(data) {
+    document.getElementById('af-sido').textContent = data.sido || '—';
+    document.getElementById('af-sigungu').textContent = data.sigungu || '—';
+    document.getElementById('af-zip').textContent = data.zip || '—';
+    document.getElementById('af-firestation').textContent = getFireStation(data.sido, data.sigungu);
+    document.getElementById('autoResult').classList.add('show');
+
+    sessionStorage.setItem('addressData', JSON.stringify({
+      addr1: document.getElementById('addr1').value,
+      addr2: document.getElementById('addr2').value,
+      buildingName: document.getElementById('buildingName').value,
+      sido: data.sido,
+      sigungu: data.sigungu,
+      zip: data.zip,
+      fireStation: getFireStation(data.sido, data.sigungu)
+    }));
+  }
+
+  function checkReady() {
+    const ok = document.getElementById('addr1').value.trim() !== '';
+    document.getElementById('btnNext').disabled = !ok;
+  }
+
+  document.getElementById('addr2').addEventListener('input', saveAddr);
+  document.getElementById('buildingName').addEventListener('input', saveAddr);
+
+  function saveAddr() {
+    const data = JSON.parse(sessionStorage.getItem('addressData') || '{}');
+    data.addr2 = document.getElementById('addr2').value;
+    data.buildingName = document.getElementById('buildingName').value;
+    sessionStorage.setItem('addressData', JSON.stringify(data));
+  }
+
+  function goNext() {
+    location.href = 'step-checklist.html';
+  }
+</script>
+</body>
+</html>

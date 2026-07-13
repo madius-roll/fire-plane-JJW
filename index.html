@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="ko" data-page="landing">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>소방계획서 작성 도우미 — 쉽고 빠른 소방안전관리</title>
+  <meta name="description" content="주소와 기본 정보만 입력하면 법령 기준에 맞는 소방계획서가 자동 완성됩니다.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- 네비게이션 -->
+  <header class="nav" role="banner">
+    <div class="nav-inner">
+      <a href="index.html" class="nav-logo">
+        <div class="nav-logo-badge">
+          <svg class="icon" style="width:18px;height:18px" viewBox="0 0 24 24">
+            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z" stroke="none" fill="currentColor" opacity=".15"/>
+            <path d="M12 3c0 0-4 4-4 8s2 6 4 7c2-1 4-3 4-7s-4-8-4-8z" fill="currentColor" stroke="none"/>
+          </svg>
+        </div>
+        소방계획서 도우미
+      </a>
+      <nav class="nav-links" aria-label="주 메뉴">
+        <a href="#how" class="nav-link">작동 방식</a>
+        <a href="#features" class="nav-link">주요 기능</a>
+        <a class="btn btn-sm" href="login.html">로그인</a>
+        <a class="btn btn-sm btn-filled" href="login.html?mode=signup">무료로 시작</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- 히어로 -->
+    <section class="hero">
+      <div class="container">
+        <div class="hero-badge">
+          <svg class="icon" style="width:14px;height:14px" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+          화재예방법 기준 자동 적용
+        </div>
+        <h1>소방계획서,<br><span>이제 쉽게</span> 작성하세요</h1>
+        <p class="hero-sub">
+          주소와 기본 정보만 입력하면 법령에 맞는 소방계획서가 자동으로 완성됩니다.
+          전문 지식 없이도 누구나 빠르게 작성할 수 있어요.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-filled btn-lg" href="login.html?mode=signup">
+            <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+            무료로 시작하기
+          </a>
+          <a class="btn btn-lg" href="#how">작동 방식 보기</a>
+        </div>
+        <div class="hero-stats">
+          <div class="hero-stat">
+            <div class="hero-stat-num">10분</div>
+            <div class="hero-stat-label">평균 작성 시간</div>
+          </div>
+          <div class="hero-stat">
+            <div class="hero-stat-num">100%</div>
+            <div class="hero-stat-label">법령 기준 충족</div>
+          </div>
+          <div class="hero-stat">
+            <div class="hero-stat-num">무료</div>
+            <div class="hero-stat-label">기본 계획서 작성</div>
+          </div>
+        </div>
+
+        <!-- UI 목업 -->
+        <div class="hero-mockup" role="img" aria-label="소방계획서 작성 인터페이스 미리보기">
+          <div class="mockup-bar">
+            <div class="mockup-dots">
+              <div class="mockup-dot"></div>
+              <div class="mockup-dot"></div>
+              <div class="mockup-dot"></div>
+            </div>
+            <div class="mockup-url">plan-writer.firesafety.app</div>
+          </div>
+          <div class="mockup-body">
+            <div class="mockup-steps">
+              <div class="mockup-step done"></div>
+              <div class="mockup-step active"></div>
+              <div class="mockup-step"></div>
+              <div class="mockup-step"></div>
+              <div class="mockup-step"></div>
+            </div>
+            <div class="mockup-form-title">② 대상물 기본 정보</div>
+            <div class="mockup-fields">
+              <div class="mockup-field-row">
+                <div class="mockup-field highlight">
+                  <div class="mockup-field-label">건물 명칭</div>
+                  <div class="mockup-field-value">그린타워 오피스빌딩</div>
+                </div>
+                <div class="mockup-field highlight">
+                  <div class="mockup-field-label">소방안전관리 등급</div>
+                  <div class="mockup-field-value">2급 대상물</div>
+                </div>
+              </div>
+              <div class="mockup-field-row">
+                <div class="mockup-field">
+                  <div class="mockup-field-label">연면적</div>
+                  <div class="mockup-field-value">4,820 ㎡</div>
+                </div>
+                <div class="mockup-field">
+                  <div class="mockup-field-label">층수</div>
+                  <div class="mockup-field-value">지상 12층 / 지하 2층</div>
+                </div>
+              </div>
+              <div class="mockup-field">
+                <div class="mockup-field-label">주요 용도</div>
+                <div class="mockup-field-value">업무시설 (사무소)</div>
+              </div>
+            </div>
+            <div class="mockup-footer">
+              <div class="mockup-progress-text">2 / 5 단계 완료</div>
+              <div class="mockup-btns">
+                <div class="mockup-btn">이전</div>
+                <div class="mockup-btn primary">다음 단계 →</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 문제 섹션 -->
+    <section class="problems section" id="problems">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-eyebrow">왜 어려운가</div>
+          <h2 class="section-title">소방계획서 작성이 어려운 세 가지 이유</h2>
+          <p class="section-desc">소방안전관리자도 막막한 소방계획서, 이제 도움을 받으세요.</p>
+        </div>
+        <div class="problems-grid">
+          <div class="problem-card">
+            <div class="problem-num">문제 01</div>
+            <h3>법령 이해의 어려움</h3>
+            <p>화재예방법과 작성 요령을 정확히 이해하지 않으면 누락·오기재가 발생하기 쉽습니다.</p>
+          </div>
+          <div class="problem-card">
+            <div class="problem-num">문제 02</div>
+            <h3>워드프로세서 작성 부담</h3>
+            <p>한국소방안전원 양식을 워드로 직접 편집하는 과정이 복잡하고 서식이 틀어지기 일쑤입니다.</p>
+          </div>
+          <div class="problem-card">
+            <div class="problem-num">문제 03</div>
+            <h3>전문 지식의 부재</h3>
+            <p>소화기 배치, 피난 동선, 훈련 계획 등 전문 항목은 일반인이 독립적으로 채우기 매우 어렵습니다.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 작동 방식 -->
+    <section class="section" id="how">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-eyebrow">작동 방식</div>
+          <h2 class="section-title">3단계로 완성되는 소방계획서</h2>
+          <p class="section-desc">복잡한 양식 작업은 시스템이 처리합니다. 정보 입력만 하세요.</p>
+        </div>
+        <div class="how-grid">
+          <div class="how-card">
+            <div class="how-icon">
+              <svg class="icon" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            </div>
+            <h3>주소 입력</h3>
+            <p>건물 주소를 입력하면 행정구역, 소방서, 관할 정보가 자동으로 채워집니다.</p>
+            <svg class="how-arrow icon" viewBox="0 0 24 24" style="display:none"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
+          <div class="how-card">
+            <div class="how-icon">
+              <svg class="icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            </div>
+            <h3>기본 정보 입력</h3>
+            <p>건물 규모, 용도, 인원, 소방 설비 현황 등을 단계별 폼에 입력합니다.</p>
+          </div>
+          <div class="how-card">
+            <div class="how-icon">
+              <svg class="icon" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            </div>
+            <h3>자동 완성 & 출력</h3>
+            <p>법령 양식에 맞게 자동 조합된 소방계획서를 PDF로 다운로드합니다.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 주요 기능 -->
+    <section class="features section" id="features">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-eyebrow">주요 기능</div>
+          <h2 class="section-title">작성에 필요한 모든 것</h2>
+        </div>
+        <div class="features-grid">
+          <div class="feature-card">
+            <div class="feature-icon">
+              <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+            </div>
+            <div>
+              <h4>단계별 입력 마법사</h4>
+              <p>복잡한 소방계획서를 5~7개 단계로 나눠 순서대로 안내합니다.</p>
+            </div>
+          </div>
+          <div class="feature-card">
+            <div class="feature-icon">
+              <svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            </div>
+            <div>
+              <h4>주소 자동 조회</h4>
+              <p>주소 입력 시 관할 소방서, 행정구역 코드를 자동으로 연결합니다.</p>
+            </div>
+          </div>
+          <div class="feature-card">
+            <div class="feature-icon">
+              <svg class="icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            </div>
+            <div>
+              <h4>PDF 자동 생성</h4>
+              <p>한국소방안전원 양식에 맞게 자동으로 구성된 PDF를 즉시 다운로드합니다.</p>
+            </div>
+          </div>
+          <div class="feature-card">
+            <div class="feature-icon">
+              <svg class="icon" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+            </div>
+            <div>
+              <h4>다중 대상물 관리</h4>
+              <p>여러 건물의 소방계획서를 대시보드에서 한눈에 관리하고 업데이트합니다.</p>
+            </div>
+          </div>
+          <div class="feature-card">
+            <div class="feature-icon">
+              <svg class="icon" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            </div>
+            <div>
+              <h4>법령 기준 자동 반영</h4>
+              <p>화재예방법 개정 사항을 시스템이 추적하여 항상 최신 기준으로 작성됩니다.</p>
+            </div>
+          </div>
+          <div class="feature-card">
+            <div class="feature-icon">
+              <svg class="icon" viewBox="0 0 24 24"><path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+            </div>
+            <div>
+              <h4>작성 내용 저장</h4>
+              <p>작성 중 자동 저장되어 언제든지 이어서 완성할 수 있습니다.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CTA -->
+    <section class="cta-section">
+      <div class="container">
+        <div class="cta-box">
+          <h2>지금 바로 시작해보세요</h2>
+          <p>회원가입 후 첫 소방계획서는 무료로 작성할 수 있습니다.<br>10분이면 충분합니다.</p>
+          <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+            <a class="btn btn-filled btn-lg" href="login.html?mode=signup">무료로 시작하기</a>
+            <a class="btn btn-lg" href="login.html">이미 계정이 있으신가요?</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 푸터 -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-inner">
+        <div class="footer-copy">© 2026 소방계획서 도우미. 골드이엔지.</div>
+        <div class="footer-links">
+          <a href="#">이용약관</a>
+          <a href="#">개인정보처리방침</a>
+          <a href="#">문의하기</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/app.js"></script>
+</body>
+</html>

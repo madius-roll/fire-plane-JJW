@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>건축물 용도 선택 — 소방계획서 도우미</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body { min-height: 100vh; display: flex; flex-direction: column; background: var(--bg); }
+
+    /* 상단 진행 바 */
+    .wizard-header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+    }
+    .wizard-header-inner {
+      max-width: 880px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+    .wizard-logo {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: .88rem;
+      color: var(--text);
+      text-decoration: none;
+      flex-shrink: 0;
+    }
+    .wizard-logo-badge {
+      width: 28px; height: 28px;
+      background: var(--primary);
+      border-radius: 7px;
+      display: flex; align-items: center; justify-content: center;
+      color: #fff;
+      font-size: .9rem;
+    }
+    .wizard-steps {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      flex: 1;
+      justify-content: center;
+    }
+    .wstep {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: .78rem;
+      font-weight: 600;
+      color: var(--sub);
+    }
+    .wstep.active { color: var(--primary); }
+    .wstep.done { color: var(--sub); }
+    .wstep-num {
+      width: 24px; height: 24px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: .72rem;
+      font-weight: 700;
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      color: var(--sub);
+      flex-shrink: 0;
+    }
+    .wstep.active .wstep-num {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .wstep.done .wstep-num {
+      background: var(--bg);
+      border-color: var(--border);
+      color: var(--sub);
+    }
+    .wstep-line {
+      width: 28px; height: 1px;
+      background: var(--border);
+      margin: 0 4px;
+    }
+    @media (max-width: 600px) {
+      .wstep-label { display: none; }
+      .wstep-line { width: 16px; }
+    }
+
+    /* 본문 */
+    .wizard-body {
+      flex: 1;
+      padding: 40px 24px 60px;
+    }
+    .wizard-inner {
+      max-width: 880px;
+      margin: 0 auto;
+    }
+    .section-label {
+      font-size: .72rem;
+      font-weight: 700;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--primary);
+      margin-bottom: 8px;
+    }
+    .section-title {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 6px;
+      text-wrap: balance;
+    }
+    .section-desc {
+      font-size: .88rem;
+      color: var(--sub);
+      margin-bottom: 32px;
+    }
+
+    /* 용도 카드 그리드 */
+    .type-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 12px;
+      margin-bottom: 36px;
+    }
+    .type-card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 20px 18px;
+      cursor: pointer;
+      transition: border-color .15s, box-shadow .15s, transform .1s;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      position: relative;
+      user-select: none;
+    }
+    .type-card:hover {
+      border-color: var(--primary);
+      box-shadow: 0 4px 16px rgba(49,130,246,.12);
+    }
+    .type-card.selected {
+      border-color: var(--primary);
+      background: rgba(49,130,246,.04);
+      box-shadow: 0 0 0 3px rgba(49,130,246,.15);
+    }
+    .type-card-check {
+      position: absolute;
+      top: 14px; right: 14px;
+      width: 20px; height: 20px;
+      border-radius: 50%;
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      display: flex; align-items: center; justify-content: center;
+      transition: background .15s, border-color .15s;
+    }
+    .type-card.selected .type-card-check {
+      background: var(--primary);
+      border-color: var(--primary);
+    }
+    .type-card.selected .type-card-check::after {
+      content: '';
+      width: 5px; height: 9px;
+      border: 2px solid #fff;
+      border-top: none;
+      border-left: none;
+      transform: rotate(42deg) translateY(-1px);
+      display: block;
+    }
+    .type-icon {
+      font-size: 1.7rem;
+      line-height: 1;
+    }
+    .type-name {
+      font-size: .9rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .type-subs {
+      font-size: .75rem;
+      color: var(--sub);
+      line-height: 1.5;
+    }
+    .type-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: .68rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      color: var(--sub);
+      background: var(--bg);
+      width: fit-content;
+    }
+    .type-badge.hot {
+      background: rgba(255,90,90,.08);
+      border-color: rgba(255,90,90,.25);
+      color: #d14040;
+    }
+    .type-card.disabled {
+      opacity: .45;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+    .type-badge.soon {
+      background: var(--bg);
+      border-color: var(--border);
+      color: var(--sub);
+    }
+
+    /* 선택 확인 영역 */
+    .confirm-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity .2s, transform .2s;
+    }
+    .confirm-bar.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .confirm-info { flex: 1; }
+    .confirm-label {
+      font-size: .75rem;
+      color: var(--sub);
+      margin-bottom: 2px;
+    }
+    .confirm-name {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .confirm-subs {
+      font-size: .8rem;
+      color: var(--sub);
+      margin-top: 2px;
+    }
+    .btn-next {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 13px 24px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: .92rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background .15s;
+      flex-shrink: 0;
+    }
+    .btn-next:hover { background: var(--primary-dark); }
+    .btn-next svg { width: 16px; height: 16px; }
+
+    /* 도움말 */
+    .help-note {
+      margin-top: 24px;
+      padding: 14px 18px;
+      background: rgba(49,130,246,.05);
+      border: 1px solid rgba(49,130,246,.15);
+      border-radius: 10px;
+      font-size: .8rem;
+      color: var(--sub);
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+    .help-note svg { flex-shrink: 0; margin-top: 1px; color: var(--primary); }
+  </style>
+</head>
+<body>
+
+  <!-- 마법사 헤더 -->
+  <header class="wizard-header">
+    <div class="wizard-header-inner">
+      <a href="index.html" class="wizard-logo">
+        <div class="wizard-logo-badge">🔥</div>
+        소방계획서 도우미
+      </a>
+      <nav class="wizard-steps">
+        <div class="wstep active">
+          <div class="wstep-num">1</div>
+          <span class="wstep-label">용도 선택</span>
+        </div>
+        <div class="wstep-line"></div>
+        <div class="wstep">
+          <div class="wstep-num">2</div>
+          <span class="wstep-label">주소 입력</span>
+        </div>
+        <div class="wstep-line"></div>
+        <div class="wstep">
+          <div class="wstep-num">3</div>
+          <span class="wstep-label">준비물 확인</span>
+        </div>
+        <div class="wstep-line"></div>
+        <div class="wstep">
+          <div class="wstep-num">4</div>
+          <span class="wstep-label">기본정보 입력</span>
+        </div>
+        <div class="wstep-line"></div>
+        <div class="wstep">
+          <div class="wstep-num">5</div>
+          <span class="wstep-label">계획서 완성</span>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <div class="wizard-body">
+    <div class="wizard-inner">
+      <div class="section-label">Step 1</div>
+      <div class="section-title">건축물의 사용 용도를 선택해주세요</div>
+      <div class="section-desc">소방계획서 양식과 준비물이 용도에 따라 달라집니다. 건축물대장의 주용도 기준으로 선택하세요.</div>
+
+      <div class="type-grid" id="typeGrid">
+        <!-- 카드는 JS로 렌더링 -->
+      </div>
+
+      <!-- 선택 확인 바 -->
+      <div class="confirm-bar" id="confirmBar">
+        <div class="confirm-info">
+          <div class="confirm-label">선택한 용도</div>
+          <div class="confirm-name" id="confirmName">—</div>
+          <div class="confirm-subs" id="confirmSubs"></div>
+        </div>
+        <button class="btn-next" onclick="goNext()">
+          다음 단계
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12h14M12 5l7 7-7 7"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="help-note">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <span>잘 모르겠다면? 건축물대장(정부24 발급) 또는 관할 소방서에 문의하세요. 잘못 선택해도 언제든지 처음부터 다시 시작할 수 있습니다.</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const TYPES = [
+      {
+        id: 'business',
+        icon: '🏢',
+        name: '업무·관리시설',
+        subs: '업무시설, 동·식물관련, 방송통신, 복합건축물',
+        badge: null,
+        hot: false
+      },
+      {
+        id: 'commercial',
+        icon: '🏪',
+        name: '상업시설',
+        subs: '근린생활, 위락, 판매, 지하가(상가), 복합건축물',
+        badge: '다중이용업 포함',
+        hot: true
+      },
+      {
+        id: 'residential',
+        icon: '🏠',
+        name: '주거·숙박시설',
+        subs: '공동주택, 수련시설, 숙박시설, 복합건축물',
+        badge: null,
+        hot: false
+      },
+      {
+        id: 'medical',
+        icon: '🏥',
+        name: '의료·복지시설',
+        subs: '병원, 요양원, 노인복지관, 장애인시설',
+        badge: null,
+        hot: false,
+        disabled: true
+      },
+      {
+        id: 'education',
+        icon: '🏫',
+        name: '교육·문화시설',
+        subs: '학교, 도서관, 공연장, 집회시설, 전시장',
+        badge: null,
+        hot: false,
+        disabled: true
+      },
+      {
+        id: 'industrial',
+        icon: '🏭',
+        name: '산업·창고시설',
+        subs: '공장, 창고, 위험물 저장·처리시설',
+        badge: null,
+        hot: false,
+        disabled: true
+      },
+      {
+        id: 'transport',
+        icon: '🚗',
+        name: '운수·자동차시설',
+        subs: '주차장, 여객터미널, 정비소, 세차장',
+        badge: null,
+        hot: false,
+        disabled: true
+      },
+      {
+        id: 'religion',
+        icon: '⛪',
+        name: '종교시설',
+        subs: '교회, 성당, 사찰, 기도원, 수도원',
+        badge: null,
+        hot: false,
+        disabled: true
+      },
+      {
+        id: 'correctional',
+        icon: '🏛️',
+        name: '교정·군사시설',
+        subs: '교도소, 구치소, 군사시설, 소년원',
+        badge: null,
+        hot: false,
+        disabled: true
+      },
+      {
+        id: 'other',
+        icon: '🏗️',
+        name: '기타시설',
+        subs: '관광휴게, 장례식장, 야영장, 묘지 관련',
+        badge: null,
+        hot: false,
+        disabled: true
+      }
+    ];
+
+    let selected = null;
+
+    function render() {
+      const grid = document.getElementById('typeGrid');
+      grid.innerHTML = TYPES.map(t => `
+        <div class="type-card${selected === t.id ? ' selected' : ''}${t.disabled ? ' disabled' : ''}" onclick="${t.disabled ? '' : `pick('${t.id}')`}">
+          <div class="type-card-check"></div>
+          <div class="type-icon">${t.icon}</div>
+          <div>
+            <div class="type-name">${t.name}</div>
+            <div class="type-subs">${t.subs}</div>
+          </div>
+          ${t.disabled ? '<div class="type-badge soon">준비중</div>' : (t.badge ? `<div class="type-badge${t.hot ? ' hot' : ''}">${t.badge}</div>` : '')}
+        </div>
+      `).join('');
+    }
+
+    function pick(id) {
+      selected = id;
+      render();
+      const t = TYPES.find(x => x.id === id);
+      document.getElementById('confirmName').textContent = t.icon + ' ' + t.name;
+      document.getElementById('confirmSubs').textContent = t.subs;
+      document.getElementById('confirmBar').classList.add('visible');
+    }
+
+    function goNext() {
+      if (!selected) return;
+      const t = TYPES.find(x => x.id === selected);
+      sessionStorage.setItem('buildingType', selected);
+      sessionStorage.setItem('buildingTypeName', t.name);
+      sessionStorage.setItem('buildingTypeIcon', t.icon);
+      location.href = 'step-address.html';
+    }
+
+    render();
+
+    // URL 파라미터로 용도가 이미 지정된 경우 자동 선택
+    const params = new URLSearchParams(location.search);
+    const preType = params.get('type');
+    if (preType && TYPES.find(x => x.id === preType)) select(preType);
+  </script>
+
+</body>
+</html>
